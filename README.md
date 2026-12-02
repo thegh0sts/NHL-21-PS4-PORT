@@ -1,3 +1,5 @@
+<img width="1672" height="712" alt="EA_NHL_21_Recomp_Hockey_Collage" src="https://github.com/user-attachments/assets/be3f3f3d-cb95-4a59-aff6-23f691c1ee85" />
+
 # NHL 21 PS4 Port for Windows
 
 This project runs the **PS4 version** of *EA SPORTS NHL 21* natively on Windows. It isn't an emulator
