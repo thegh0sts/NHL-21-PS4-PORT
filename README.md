@@ -238,6 +238,15 @@ from the game and can't be shared. Saves are fine to share: they hold only your 
 
 ## Version history
 
+### v0.1.3 (2026-12-06)
+
+- Fixed: missing reflections on the ice (the same fix as the NHL 19 port's v0.3.2)
+- Fixed a rare crash in the graphics code (a texture looked up after it had been moved)
+
+### v0.1.2 (2026-11-18)
+
+- Fixed a crash during play ("Guest fault ... at guest offset 0x885d71 (thread SimThread)")
+
 ### v0.1.1 (2026-11-14)
 
 - Fixed a crash while loading: when the game's watchdog (HangMonitor) noticed a slow thread, it
