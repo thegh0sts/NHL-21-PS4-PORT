@@ -10,7 +10,7 @@ State on 2026-12-08. The next thing to do is at the end, under **Next steps**.
   - graphics through a shadPS4-based Vulkan backend (`gpu/shadps4/video_core`).
 - Started from the NHL 19 port (v0.2.1), itself a fork of GNSB's UFC 3 port, so most fixes are shared (see **Shared code**). NHL 20 was started from this port.
 - Game: **CUSA18182** (Europe) with update **1.10**, recognised by a fingerprint of its executable (`scripts/game_check.py`, profile `nhl21`). Only that version is recognised.
-- Repo: `C:\Users\kshla\source\repos\NHL-21-PS4-PORT`, GitHub `thegh0sts/NHL-21-PS4-PORT`. Commits use `17183580+thegh0sts@users.noreply.github.com`.
+- Repo: `H:\repos\NHL-21-PS4-PORT` (moved from `C:\Users\kshla\source\repos` on 2026-12-13), GitHub `thegh0sts/NHL-21-PS4-PORT`. Commits use `17183580+thegh0sts@users.noreply.github.com`.
 - **Never commit or publish game files or files made from them:** `nhl21\` (the dump), `out\` (`boot*.bin`, `eboot.elf`, ...), `user\`. Only `out\run.txt` and launcher logs can be shared.
 - **No EA art in the repo or in anything we make.** The README banner image is hosted on GitHub as an attachment.
 
