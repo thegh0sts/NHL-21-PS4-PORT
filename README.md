@@ -50,9 +50,11 @@ warning. Everything else is still to be checked.
 - **Launcher** (`NHL21.exe`) that sets everything up and starts the game:
   - checks your game folder, and merges a base game and update dumped separately
   - game language, controller for player 1, player name
-  - video: output 720p or 1080p, window or screen size, FSR 1.0 upscaling with sharpening, FPS
+  - video: output 720p or 1080p, window or screen size, FSR 1.0 or FSR 3.1
+    (experimental) upscaling with sharpening, FPS
     limit, presentation mode, fullscreen, FPS counter, PS4 Pro mode
   - developer switches (frame statistics, Vulkan validation, shader cache, logs)
+  - checks for new versions and installs them
   - a Steam shortcut, and `--play` to start without the window
 - **In-game overlay** (Insert, or L3+R3 on a controller) to change settings while you play
 - **Hold ○ for 2 seconds** on any screen to quit: "Quit NHL 21?", ✕ yes, ○ no
@@ -187,6 +189,7 @@ can be changed for one run by putting it in front of the command, for example
 |---|---|---|
 | `BB_READBACKS` / `BB_READBACK_LINEAR` | 2 / 1 | Reads of GPU-written memory. In NHL 19, 1 leaves a streak from bearded players' chins, and without the linear ones the players and rink render black |
 | `BB_WRITE_WINDOW` / `BB_WRITE_STEP` | 0 / 0 | UFC 3's write handling. In NHL 19, on makes the jerseys shake |
+| `BB_UPSCALER` | off | `fsr3`: AMD FSR 3.1 on the game's scene (the launcher's Upscaling: FSR 3.1, experimental). Object motion stays off |
 | `BB_PREUPLOAD` | 1 | Background upload of rewritten memory to the GPU |
 | `BB_FLIP_RATE` | 0 | 0: 60 FPS throughout. `-1`: the game's own choice (30 FPS in matches, as on a PS4) |
 | `BB_ONLINE_SERVER` | 127.0.0.1 | The network mode without a server. Empty (`BB_ONLINE_SERVER=`) turns it off |
@@ -237,6 +240,12 @@ Please don't attach game files or anything from the `out` folder other than `run
 from the game and can't be shared. Saves are fine to share: they hold only your progress and settings.
 
 ## Version history
+
+### v0.1.4 (2026-12-23)
+
+- New upscaling option: AMD FSR 3.1 (experimental), for a sharper picture on 1440p and 4K screens
+- Redesigned launcher: five tabs, and the picture from your own copy of the game
+- The launcher checks for new versions and can install them
 
 ### v0.1.3 (2026-12-06)
 

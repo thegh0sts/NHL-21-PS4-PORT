@@ -10,7 +10,7 @@ State on 2026-12-08. The next thing to do is at the end, under **Next steps**.
   - graphics through a shadPS4-based Vulkan backend (`gpu/shadps4/video_core`).
 - Started from the NHL 19 port (v0.2.1), itself a fork of GNSB's UFC 3 port, so most fixes are shared (see **Shared code**). NHL 20 was started from this port.
 - Game: **CUSA18182** (Europe) with update **1.10**, recognised by a fingerprint of its executable (`scripts/game_check.py`, profile `nhl21`). Only that version is recognised.
-- Repo: `H:\repos\NHL-21-PS4-PORT` (moved from `C:\Users\kshla\source\repos` on 2026-12-13), GitHub `thegh0sts/NHL-21-PS4-PORT`. Commits use `17183580+thegh0sts@users.noreply.github.com`.
+- Repo: `I:\PS4-ports\NHL-21-PS4-PORT` (moved on 2026-12-22), GitHub `thegh0sts/NHL-21-PS4-PORT`. Commits use `17183580+thegh0sts@users.noreply.github.com`.
 - **Never commit or publish game files or files made from them:** `nhl21\` (the dump), `out\` (`boot*.bin`, `eboot.elf`, ...), `user\`. Only `out\run.txt` and launcher logs can be shared.
 - **No EA art in the repo or in anything we make.** The README banner image is hosted on GitHub as an attachment.
 
@@ -42,12 +42,13 @@ bash scripts/package-msys2.sh                       # dist/NHL21Native-windows-x
 | v0.1.1 | 2026-11-14 | HangMonitor crash while loading (thread stack addresses now reported) |
 | v0.1.2 | 2026-11-18 | SimThread crash at guest offset 0x885d71 (improved red-zone fix) |
 | v0.1.3 | 2026-12-06 | Ice reflections (as NHL 19 v0.3.2), a texture-cache crash fix |
+| v0.1.4 | 2026-12-23 | FSR 3.1 (experimental, `BB_UPSCALER=fsr3`), the redesigned launcher with self-update |
 
 Release notes: `docs/release-notes/`. `linux-test.md` covers the Linux test builds.
 
-## Work in the working tree, not committed (as of 2026-12-08)
+## The redesigned launcher (v0.1.4)
 
-These were written on 2026-12-06/07 and have **not been built or tested yet**. Check `git status` first.
+Written on 2026-12-06/07. Run under Wine on 2026-12-22 with stand-in game files: all tabs, settings from v0.1.3, Play, FSR 3.1 and the update strip work.
 
 The redesigned launcher, ported from NHL 19's v0.3.3 launcher (`packaging/windows/sacredfire_launcher.c`):
 
@@ -123,7 +124,7 @@ Read `Faults`, `Write fault time`, `Readback sites`, `Copies beside GPU data`, `
 
 ## Next steps
 
-1. Build and test the redesigned launcher in the working tree, add the themes and the sun/moon switch, then commit.
+1. Add the themes and the sun/moon switch to the launcher.
 2. Port the performance work above, test it with the statistics, then release it.
 3. Test local multiplayer with 2-4 controllers and update the README's status table.
 4. Check the graphics details listed as unchecked in the README (jerseys, beards, hub tiles) and the untested modes.
