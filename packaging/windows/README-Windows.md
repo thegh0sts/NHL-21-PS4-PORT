@@ -19,11 +19,18 @@ This is an early test build: expect bugs, and back up your saves.
 ## Starting
 
 1. Unzip the archive into a folder of its own, outside OneDrive (e.g. `C:\Games\NHL21Native`).
-2. Run **`NHL21.exe`**, pick the `CUSA18182` folder with **Browse...**, press **Play**.
+2. Run **`NHL21.exe`**, choose the `CUSA18182` folder, press **Play**.
 3. The first start prepares the game (a minute or so), and the first matches build the shader
    cache, so the first load into a match can sit on a black screen for a minute or two.
 
 Settings, saves and the shader cache live in `%LOCALAPPDATA%\NHL21Native`.
+
+**Game resolution** (Settings > Graphics) is what the game itself draws: 900p (the PS4's size), 1080p
+(the PS4 Pro's), 1440p or 4K. 1440p and 4K need a strong graphics card with more than 4 GB of memory,
+and about 4 GB more PC memory; if the game stutters or doesn't start, choose a smaller size.
+
+To change controller buttons and keys, or to install an update, choose **Open the old launcher** in the
+menu beside Play.
 
 ## In game
 

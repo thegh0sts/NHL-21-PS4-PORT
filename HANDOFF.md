@@ -42,32 +42,17 @@ bash scripts/package-msys2.sh                       # dist/NHL21Native-windows-x
 | v0.1.1 | 2026-11-14 | HangMonitor crash while loading (thread stack addresses now reported) |
 | v0.1.2 | 2026-11-18 | SimThread crash at guest offset 0x885d71 (improved red-zone fix) |
 | v0.1.3 | 2026-12-06 | Ice reflections (as NHL 19 v0.3.2), a texture-cache crash fix |
-| v0.1.4 | 2026-12-23 | FSR 3.1 (experimental, `BB_UPSCALER=fsr3`), the redesigned launcher with self-update |
+| v0.1.4 | 2026-12-23 | Native 1440p/4K (`patches/NHL21-Resolution.xml`, `BB_RENDER`), the new launcher (`launcher/imgui`), FSR 1.0 in the FPS counter |
 
 Release notes: `docs/release-notes/`. `linux-test.md` covers the Linux test builds.
 
-## The redesigned launcher (v0.1.4)
+## The launcher (v0.1.4)
 
-Written on 2026-12-06/07. Run under Wine on 2026-12-22 with stand-in game files: all tabs, settings from v0.1.3, Play, FSR 3.1 and the update strip work.
+`NHL21.exe` starts `bin\NHL21Launcher.exe` (`launcher/imgui/nhl_launcher.cpp`, meant to be the same file in NHL 19, 20 and 21; `game.h` holds what is NHL 21's, its colours included). Without it, or with `--classic`, it shows the old Win32 window (`packaging/windows/sacredfire_launcher.c`), which still has the controller's buttons and keys and the updater (`scripts/self_update.py`). `--play` starts the game from both.
 
-The redesigned launcher, ported from NHL 19's v0.3.3 launcher (`packaging/windows/sacredfire_launcher.c`):
+The colours come from the Claude design canvas "NHL 21 Recomp launcher" (id `c042c033-d0e7-4b70-a7a5-1b7df7b91faa`): light paper `#ECEAE5` with red `#C8102E`, dark `#0E0E10` with red `#E0182F`, magenta under the selected tab. Never commit EA art as `banner.png`.
 
-- 5 tabs: Game, Display, Controls, Advanced, Log. There is no Online tab: the online controls are hidden and forced to Offline.
-- CUSA18182 and update 1.10, no Update-folder field.
-- **7 languages without English (UK):** ENG (US), FRE, GER, SWE, FIN, CZE, RUS (game ids ENG_US, FRE_FR, GER_DE, SWE_SE, FIN_FI, CZE_CZ, RUS_RU). NHL 19 keeps UK.
-- The release link points to this repo; class and property names use NHL21.
-- Self-update: `scripts/self_update.py` (NHL21 names) and `tests/test_self_update.py`.
-- `scripts/package-msys2.sh` and `package-windows.sh` copy `packaging/windows/banner.png` into the package when it exists. The banner otherwise comes from the user's dump (`sce_sys\pic1.png`). **Never commit EA art as `banner.png`.**
-- It still uses NHL 19's navy colours. **The themes and the sun/moon switch are not in the code yet.**
-
-The themes are designed in the Claude design canvas "NHL 21 launcher" (id `c042c033-d0e7-4b70-a7a5-1b7df7b91faa`). Boards: Paper21* (light), Dark21*, Themed21 plus Themed21Light/Dark (with the toggle). Light is the default.
-
-| Theme | Background | Accent | Second colour |
-|---|---|---|---|
-| Light ("Paper") | `#ECEAE5` | red `#C8102E` | navy `#0B2346`, magenta caret, lime strip |
-| Dark | `#0E0E10` | red `#E0182F` | |
-
-The footer has the sun icon, the switch and the moon icon between Stop and Add to Steam, with a gap before Add to Steam. The setting is saved as `dark=` in `sacredfire.ini` and defaults to 0. Copy the mechanics from NHL 19's launcher: the palette struct, `apply_theme`, `ID_SUN`/`ID_MOON`/`ID_DARK`.
+`scripts/try-resolution.sh 1440p|4k [--check]` tests the resolution patch from the repo. `tools/find_render_size.py` found its two places by comparing the game with NHL 19 and 20.
 
 ## Online and local multiplayer
 
@@ -104,7 +89,7 @@ Full details are in the Claude project doc `claude/nhl20-21-performance-port.md`
 
 These don't carry over as is:
 
-- NHL 19's `patches/NHL19-Performance.xml` (an inline copy loop turned into a memcpy call) uses NHL 19 addresses. Check this game's write-fault sites for a similar loop. **This repo's `scripts/patches.py` is older** (9,190 bytes): it has no `Signature` support, and so no `Relocate="false"` either. Port NHL 19's `patches.py` first if a code patch is needed.
+- NHL 19's `patches/NHL19-Performance.xml` (an inline copy loop turned into a memcpy call) uses NHL 19 addresses. Check this game's write-fault sites for a similar loop. `scripts/patches.py` has `Relocate="false"` now.
 - `BB_WRITE_STEP=1` became NHL 19's default (no jersey shake with write windows off). Here it needs a visual check first.
 - The SSE4a patch (planned for NHL 19) uses NHL 19 addresses.
 
@@ -124,7 +109,7 @@ Read `Faults`, `Write fault time`, `Readback sites`, `Copies beside GPU data`, `
 
 ## Next steps
 
-1. Add the themes and the sun/moon switch to the launcher.
+1. GTX 970 report (issue 7): graphics memory on 4 GB cards. Waiting for the logs.
 2. Port the performance work above, test it with the statistics, then release it.
 3. Test local multiplayer with 2-4 controllers and update the README's status table.
 4. Check the graphics details listed as unchecked in the README (jerseys, beards, hub tiles) and the untested modes.

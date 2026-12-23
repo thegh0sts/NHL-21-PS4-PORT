@@ -16,6 +16,7 @@
 #include <cstdlib>
 #include <cstring>
 #include "bbport_settings.h"
+#include "core/debug_state.h"
 #include "imgui.h"
 #include "imgui_internal.h" // RegisterUserTexture (the trophy icons)
 #include "imgui_impl_vulkan.h"
@@ -709,6 +710,7 @@ void FpsCounter() {
                 : s.upscaler == BbSettings::UpscalerFsr4   ? "FSR 4"
                 : s.upscaler == BbSettings::UpscalerFsr411 ? "FSR 4.1.1"
                 : s.upscaler == BbSettings::UpscalerTaa    ? "TAA"
+                : DebugState.is_using_fsr.load()           ? "FSR 1.0"
                                                            : "");
     ImGui::End();
 }

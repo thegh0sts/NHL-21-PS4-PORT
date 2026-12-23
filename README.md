@@ -16,7 +16,7 @@ starts from the [NHL 19 port](https://github.com/thegh0sts/NHL-19-PS4-PORT-WINDO
 > `boot-linked.bin`, must not be shared.
 
 > [!WARNING]
-> **v0.1.0 is the first test release.** The game boots, plays Play Now matches and creates its mode
+> **This is an early test version.** The game boots, plays Play Now matches and creates its mode
 > saves, but most of it hasn't been tested yet. Expect bugs and crashes, and back up your saves. If
 > you hit a bug, please report it **with your log and saves**: see
 > [Reporting problems](#reporting-problems).
@@ -35,12 +35,15 @@ warning. Everything else is still to be checked.
 | Team select | Working (3D players drawn) |
 | Play Now matches | Loads into the match and plays; not tested at length |
 | Game-mode saves (Be a GM, Tournaments...) | Created as on a PS4, without the low-storage warning |
-| Other modes (Franchise, Be a Pro, HUT, World of Chel offline...) | Not tested yet |
+| Be a Pro | A player finished a full match and kept the career save (v0.1.3, [issue 7](https://github.com/thegh0sts/NHL-21-PS4-PORT/issues/7)) |
+| Other modes (Franchise, HUT, World of Chel offline...) | Not tested yet |
 | Graphics details (jerseys, beards, ice, menus' hub tiles) | Not checked yet: NHL 19's settings are used |
 | Frame rate | About 58-60 FPS in menus, team select and the match (the port keeps 60) |
 | Controller | Detected (Xbox controller tested) |
 | Local multiplayer (several controllers) | Not yet |
 | Online play | Not available (see [Online](#online)) |
+| Native 1440p and 4K | Working; only tested briefly, on one PC (RTX 4080 SUPER) |
+| Graphics cards with 4 GB | Playable at 900p (GTX 970), but long sessions can end in "Device lost" |
 | Launcher (`NHL21.exe`) | Working |
 | Intel CPUs | Working: the game's AMD-only SSE4a instructions are emulated |
 | Linux | Test builds only, not tested by the developer (see [Linux](#linux-test-builds)) |
@@ -50,12 +53,15 @@ warning. Everything else is still to be checked.
 - **Launcher** (`NHL21.exe`) that sets everything up and starts the game:
   - checks your game folder, and merges a base game and update dumped separately
   - game language, controller for player 1, player name
-  - video: output 720p or 1080p, window or screen size, FSR 1.0 or FSR 3.1
-    (experimental) upscaling with sharpening, FPS
-    limit, presentation mode, fullscreen, FPS counter, PS4 Pro mode
+  - video: game resolution 900p, 1080p, 1440p or 4K, window or screen size, monitor, FSR 1.0
+    upscaling with sharpening, FPS limit, presentation mode, fullscreen, FPS counter
+  - settings profiles, trophies, save backups and six themes (see [The launcher](#the-launcher))
   - developer switches (frame statistics, Vulkan validation, shader cache, logs)
-  - checks for new versions and installs them
+  - checks for new versions, and can install them
   - a Steam shortcut, and `--play` to start without the window
+- **Native 1440p and 4K**: the game itself draws the bigger picture, menus included. This needs a
+  strong graphics card with more than 4 GB of memory, and about 4 GB more PC memory. 900p (the PS4's
+  size) is the default, and 1080p is the PS4 Pro's
 - **In-game overlay** (Insert, or L3+R3 on a controller) to change settings while you play
 - **Hold ○ for 2 seconds** on any screen to quit: "Quit NHL 21?", ✕ yes, ○ no
 - The Ignite graphics settings that make NHL 19 draw correctly, applied to NHL 21
@@ -95,24 +101,44 @@ them in its `sce_sys\param.sfo` (`TITLE_ID`, `APP_VER`).
 1. Download `NHL21Native-windows-x86_64.zip` from the
    [releases](https://github.com/thegh0sts/NHL-21-PS4-PORT/releases) and unzip it into a folder of its
    own, outside OneDrive (e.g. `C:\Games\NHL21Native`).
-2. Run **`NHL21.exe`**, pick your game folder with **Browse...** (`CUSA18182`; a `CUSA18182-patch`
-   folder beside it is merged in automatically, with hard links that take no extra space), and
-   press **Play**.
+2. Run **`NHL21.exe`**, choose your game folder (`CUSA18182`; a `CUSA18182-patch` folder beside it is
+   merged in automatically, with hard links that take no extra space), and press **Play**.
 3. The first start prepares the game, which takes a minute or so. The first matches build the
    shader cache, so the first load into a match can sit on a black screen for a minute or two.
 
 ### Where your files are
 
 Logs go to the `logs` folder beside `NHL21.exe` (or to `%LOCALAPPDATA%\NHL21Native\logs` if that
-folder can't be written, for example under Program Files; the launcher's Log folder setting picks
+folder can't be written, for example under Program Files; the launcher's Logs setting picks
 another). Settings, saves and the shader cache live in `%LOCALAPPDATA%\NHL21Native` (paste that
 into the Explorer address bar). Set `BB_DATA_DIR=.` before starting the launcher to keep everything
 beside the program instead.
 
 ### Updating
 
-Unzip the new release over the old one, or into a new folder. Your settings and saves stay in
-`%LOCALAPPDATA%\NHL21Native`.
+Unzip the new release over the old one, or into a new folder. Or, from v0.1.4 on, let the launcher do
+it: **Open the old launcher** (in the menu beside Play), then **Update and restart**. Your settings and
+saves stay in `%LOCALAPPDATA%\NHL21Native`.
+
+## The launcher
+
+`NHL21.exe` opens it. It works with a mouse, a keyboard or a controller.
+
+- **Settings** in five tabs, with a search, marks on what you've changed, and an explanation of the
+  setting you point at
+- **Settings profiles**, for example one for the TV and one for the desk
+- **Trophies** you've unlocked, with the game's own pictures. Their names need your own PS4 trophy key:
+  the launcher finds the one you've set in shadPS4, or you can add it on the page. It stays on your PC
+- **Saves**: back them up, one or all, and restore them
+- NHL 21's own colours and five other themes, each light and dark
+- **Add to Steam**, **Open the old launcher** and **Open logs** in the menu beside Play
+
+The old launcher is still needed for two things: changing controller buttons and keys, and installing
+updates (the new one only tells you about them). `NHL21.exe --classic` opens it too, and it opens by
+itself if the new one can't start.
+
+The code is in `launcher/imgui` (SDL3 and Dear ImGui, like the in-game menu; `game.h` holds what is
+specific to NHL 21). Play starts `NHL21.exe --play`, so the game starts the same from both.
 
 ## Linux (test builds)
 
@@ -124,7 +150,7 @@ published as pre-releases, and reports from anyone who tries them are very welco
 
 - Same game fixes and settings as the Windows version, and the AMD-only instruction emulation for
   Intel CPUs. Red-zone protection isn't needed: Linux leaves the stack's red zone alone.
-- No launcher window yet: the game folder is chosen once, and settings are in
+- No launcher window yet, and no 1440p or 4K setting: the game folder is chosen once, and settings are in
   `~/.local/share/NHL21Native/nhl21.conf`.
 - A test build is made by pushing a tag like `v0.1.0-linux-test1`: the workflow builds it and
   publishes a pre-release with `docs/release-notes/linux-test.md` as its notes. The workflow can
@@ -189,7 +215,6 @@ can be changed for one run by putting it in front of the command, for example
 |---|---|---|
 | `BB_READBACKS` / `BB_READBACK_LINEAR` | 2 / 1 | Reads of GPU-written memory. In NHL 19, 1 leaves a streak from bearded players' chins, and without the linear ones the players and rink render black |
 | `BB_WRITE_WINDOW` / `BB_WRITE_STEP` | 0 / 0 | UFC 3's write handling. In NHL 19, on makes the jerseys shake |
-| `BB_UPSCALER` | off | `fsr3`: AMD FSR 3.1 on the game's scene (the launcher's Upscaling: FSR 3.1, experimental). Object motion stays off |
 | `BB_PREUPLOAD` | 1 | Background upload of rewritten memory to the GPU |
 | `BB_FLIP_RATE` | 0 | 0: 60 FPS throughout. `-1`: the game's own choice (30 FPS in matches, as on a PS4) |
 | `BB_ONLINE_SERVER` | 127.0.0.1 | The network mode without a server. Empty (`BB_ONLINE_SERVER=`) turns it off |
@@ -243,9 +268,13 @@ from the game and can't be shared. Saves are fine to share: they hold only your 
 
 ### v0.1.4 (2026-12-23)
 
-- New upscaling option: AMD FSR 3.1 (experimental), for a sharper picture on 1440p and 4K screens
-- Redesigned launcher: five tabs, and the picture from your own copy of the game
-- The launcher checks for new versions and can install them
+- **Native 1440p and 4K**: Game resolution is now 900p, 1080p, 1440p or 4K, and the game itself draws
+  that size, menus included. The patches are based on Kravickas's for NHL 19
+- PS4 Pro mode is now simply Game resolution **1080p**. If you had it on, you start at 1080p
+- **New launcher**: tabs across the top, NHL 21's own colours, settings profiles, trophies, save
+  backups and a search (see [The launcher](#the-launcher))
+- The launcher checks for new versions, and the old launcher can install them
+- The FPS counter shows **FSR 1.0** while it's scaling the picture
 
 ### v0.1.3 (2026-12-06)
 
@@ -299,6 +328,8 @@ This port is built on the work of:
   port is a fork of
 - **SacredFire** (T3CHNOLOG1C): the loader and launcher the UFC 3 port grew from
 - **bbport** (deadinside28): the original native PS4 loader approach
+- **[Kravickas](https://github.com/Kravickas/ps4_cheats)**: the NHL 19 resolution patch that NHL 21's
+  1440p and 4K are based on
 - **[shadPS4](https://github.com/shadps4-emu/shadPS4)**: the Vulkan graphics backend and much PS4 knowledge
 - SDL3, Dear ImGui, Vulkan, Zydis, xxHash, fmt, sirit, LibAtrac9, miniz, AMD FidelityFX FSR and
   others: see [`licenses/`](licenses/)
