@@ -63,6 +63,8 @@ warning. Everything else is still to be checked.
   strong graphics card with more than 4 GB of memory, and about 4 GB more PC memory. 900p (the PS4's
   size) is the default, and 1080p is the PS4 Pro's
 - **In-game overlay** (Insert, or L3+R3 on a controller) to change settings while you play
+- **FPS overlay** with frame time and its graph, the clock, graphics memory, processor load, and the
+  picture's size with what scales it. Turn it off, or set how solid its box is, in either menu
 - **Hold ○ for 2 seconds** on any screen to quit: "Quit NHL 21?", ✕ yes, ○ no
 - The Ignite graphics settings that make NHL 19 draw correctly, applied to NHL 21
 
@@ -274,7 +276,8 @@ from the game and can't be shared. Saves are fine to share: they hold only your 
 - **New launcher**: tabs across the top, NHL 21's own colours, settings profiles, trophies, save
   backups and a search (see [The launcher](#the-launcher))
 - The launcher checks for new versions, and the old launcher can install them
-- The FPS counter shows **FSR 1.0** while it's scaling the picture
+- **New FPS overlay**: frame time graph, clock, graphics memory, processor load, and the picture's size
+  with what scales it. How solid its box is can be set
 
 ### v0.1.3 (2026-12-06)
 

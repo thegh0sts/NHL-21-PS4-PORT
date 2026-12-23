@@ -328,6 +328,8 @@ const char* const kRenderIds[] = {"900", "1080", "1440", "2160"};
 constexpr int kRenders = GAME_RENDERS;
 constexpr bool kOnline = GAME_HAS_ONLINE;
 const char* const kDisplayNames[] = {"Same as the game", "1080p", "1440p", "4K"};
+const char* const kFpsBoxNames[] = {"0%", "20%", "40%", "60%", "80%", "100%"};  // bbport.ini fps_box, in percent
+constexpr int kFpsBoxNormal = 4;
 const char* const kFpsNames[] = {"60", "90", "120", "144", "240", "No limit"};
 const char* const kFpsLimits[] = {"60", "90", "120", "144", "240", "0"};
 const char* const kPresentNames[] = {"Mailbox", "VSync", "Immediate"};
@@ -1421,6 +1423,9 @@ public:
         const std::string counter = PortValue(places_.data, "show_fps");
         show_fps_ = counter.empty() || counter == "1";
         if (counter.empty()) SetPortValue(places_.data, "show_fps", "1");
+        // The in-game menu sets it by the percent: the nearest step is shown, and only a change here is written.
+        const std::string box = PortValue(places_.data, "fps_box");
+        if (!box.empty()) fps_box_ = std::clamp((std::atoi(box.c_str()) + 10) / 20, 0, Count(kFpsBoxNames) - 1);
         ListMonitors();
         if (Env("BB_LAUNCHER_SCREENSHOT").empty() && !settings_.update_never) update_.Start(places_);
     }
@@ -2195,6 +2200,8 @@ private:
             if (SliderRow("Theme", kThemes[theme_].note, &theme_, names, kThemeCount, 0)) { ApplyTheme(); SaveOwn(); }
         } else {
             if (SwitchRow("FPS counter", "Shows the frame rate while you play.", &show_fps_, true)) SetPortValue(places_.data, "show_fps", show_fps_ ? "1" : "0");
+            if (show_fps_ && SliderRow("FPS box opacity", "How solid the box behind the FPS counter is.", &fps_box_, kFpsBoxNames, Count(kFpsBoxNames), kFpsBoxNormal))
+                SetPortValue(places_.data, "fps_box", std::to_string(fps_box_ * 20));
             static const char* const checks[] = {"At start", "Never"};
             int check = settings_.update_never ? 1 : 0;
             if (SliderRow("Check for updates", "Looks for a newer version on GitHub.", &check, checks, 2, 0)) settings_.update_never = check == 1;
@@ -2267,6 +2274,8 @@ private:
             settings_.frame_stats = settings_.clear_cache = settings_.validation = settings_.menu_trace = settings_.update_never = false;
             show_fps_ = true;
             SetPortValue(places_.data, "show_fps", "1");
+            fps_box_ = kFpsBoxNormal;
+            SetPortValue(places_.data, "fps_box", std::to_string(fps_box_ * 20));
         }
         changed_ = true;
     }
@@ -2375,12 +2384,13 @@ private:
             {"Player 1 controller", "Automatic picks a connected controller for you. Choose one by name if you have more than one."},
             {"Game language", "The language the game starts in. These are the ones " GAME_NAME " has."},
             {"Game folder", "The folder of your own PS4 dump, with eboot.bin in it: " GAME_TITLES "."},
-            {"Update " GAME_UPDATE_SHORT, "The port needs update 1.60. It's found by itself in the game folder or next to it. Choose folder if yours is somewhere else."},
+            {"Update " GAME_UPDATE_SHORT, "The port needs update " GAME_UPDATE_SHORT ". It's found by itself in the game folder or next to it. Choose folder if yours is somewhere else."},
             {"Update folder", "The folder with the update's own eboot.bin in it. It's merged with the game when you press Play."},
             {"Logs", "A log is saved each time you play. Attach the newest one when you report a problem."},
             {"Logs folder", "Any folder you can write to. The launcher's and the game's logs go there."},
             {"Theme", "The launcher's colours. Every theme has a light and a dark version."},
-            {"FPS counter", "Shows the frame rate on the screen while you play."},
+            {"FPS counter", "Shows the frame rate, frame times, the clock, graphics memory, processor load and the picture's size while you play."},
+            {"FPS box opacity", "100% is a solid box, 0% only the numbers. In the game, the port's own menu (L3 + R3, or Insert) sets it finer, and you can see it change."},
             {"Check for updates", "Asks GitHub for the newest version when the launcher opens. It never installs anything by itself."},
             {"Frame statistics", "Writes frame timing to the log every few seconds. Turn it on to report stutter, then off again."},
             {"Clear the shader cache", "Rebuilds the game's shaders at every start, so it stutters at first. Use it once if the picture looks broken after an update, then turn it off."},
@@ -2993,6 +3003,7 @@ private:
     std::vector<std::string> monitors_;
     std::string explain_;  // the setting pointed at this frame
     bool show_fps_ = true;
+    int fps_box_ = kFpsBoxNormal;
     int primary_ = 0, changed_count_ = 0, rows_ = 0;
     std::vector<SaveItem> saves_;
     std::vector<Backup> backups_;

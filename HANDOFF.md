@@ -42,7 +42,7 @@ bash scripts/package-msys2.sh                       # dist/NHL21Native-windows-x
 | v0.1.1 | 2026-11-14 | HangMonitor crash while loading (thread stack addresses now reported) |
 | v0.1.2 | 2026-11-18 | SimThread crash at guest offset 0x885d71 (improved red-zone fix) |
 | v0.1.3 | 2026-12-06 | Ice reflections (as NHL 19 v0.3.2), a texture-cache crash fix |
-| v0.1.4 | 2026-12-23 | Native 1440p/4K (`patches/NHL21-Resolution.xml`, `BB_RENDER`), the new launcher (`launcher/imgui`), FSR 1.0 in the FPS counter |
+| v0.1.4 | 2026-12-23 | Native 1440p/4K (`patches/NHL21-Resolution.xml`, `BB_RENDER`), the new launcher (`launcher/imgui`), the FPS overlay (`gpu/shim/bbport_counter.h`, `fps_box` in bbport.ini) |
 
 Release notes: `docs/release-notes/`. `linux-test.md` covers the Linux test builds.
 
