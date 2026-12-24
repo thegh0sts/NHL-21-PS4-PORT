@@ -209,14 +209,17 @@ gh release create v0.1.0 dist/NHL21Native-windows-x86_64.zip --title "NHL 21 por
 
 ### Settings for testing
 
-`run-msys2.sh` and the launcher set NHL 21's defaults (for now the same as NHL 19's). Any of them
+`run-msys2.sh` and the launcher set NHL 21's defaults (mostly the same as NHL 19's). Any of them
 can be changed for one run by putting it in front of the command, for example
 `BB_FLIP_RATE=-1 BB_SKIP_PREPARE=1 bash scripts/run-msys2.sh nhl21`.
 
 | Variable | Default | Effect |
 |---|---|---|
 | `BB_READBACKS` / `BB_READBACK_LINEAR` | 2 / 1 | Reads of GPU-written memory. In NHL 19, 1 leaves a streak from bearded players' chins, and without the linear ones the players and rink render black |
-| `BB_WRITE_WINDOW` / `BB_WRITE_STEP` | 0 / 0 | UFC 3's write handling. In NHL 19, on makes the jerseys shake |
+| `BB_WRITE_WINDOW` | 0 | UFC 3's write windows. In NHL 19, on makes the jerseys shake |
+| `BB_WRITE_STEP` / `BB_READ_STEP` | 1 / 1 | The game's writes and reads next to the GPU's data run without waiting for the GPU. 0 for comparison |
+| `BB_HONEST_LABELS` | 1 | The game hears that GPU work is done only once it is. Keep it on with the two above |
+| `BB_RING_REUSE` / `BB_READBACK_PREWAIT` | on | Reuse of equal draw data; the thread that needs GPU data waits for it. `0` turns them off |
 | `BB_PREUPLOAD` | 1 | Background upload of rewritten memory to the GPU |
 | `BB_FLIP_RATE` | 0 | 0: 60 FPS throughout. `-1`: the game's own choice (30 FPS in matches, as on a PS4) |
 | `BB_ONLINE_SERVER` | 127.0.0.1 | The network mode without a server. Empty (`BB_ONLINE_SERVER=`) turns it off |
