@@ -34,7 +34,7 @@ menu beside Play.
 
 ## In game
 
-- **Insert**, or **L3+R3** on a controller: the overlay, to change settings while you play
+- **Insert**, or hold **L3+R3** for a second on a controller: the overlay, to change settings while you play
 - **Hold ○ (B on Xbox) for 2 seconds** on any screen: "Quit NHL 21?" — ✕ / A (or Enter) quits,
   ○ / B (or Esc) goes back to the game. A short press of ○ still goes back a screen as usual
 

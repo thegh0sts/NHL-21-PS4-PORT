@@ -62,7 +62,7 @@ warning. Everything else is still to be checked.
 - **Native 1440p and 4K**: the game itself draws the bigger picture, menus included. This needs a
   strong graphics card with more than 4 GB of memory, and about 4 GB more PC memory. 900p (the PS4's
   size) is the default, and 1080p is the PS4 Pro's
-- **In-game overlay** (Insert, or L3+R3 on a controller) to change settings while you play
+- **In-game overlay** (Insert, or hold L3+R3 for a second on a controller) to change settings while you play
 - **FPS overlay** with frame time and its graph, the clock, graphics memory, processor load, and the
   picture's size with what scales it. Turn it off, or set how solid its box is, in either menu
 - **Hold ○ for 2 seconds** on any screen to quit: "Quit NHL 21?", ✕ yes, ○ no

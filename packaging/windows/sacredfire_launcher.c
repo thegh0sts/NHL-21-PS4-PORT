@@ -308,7 +308,7 @@ static void ini_set(const char *key, const char *value) {
             else fputs(line, out);
         }
         fclose(in);
-    } else fputs("# bbport settings (in-game menu: Insert / L3+R3)\n", out);
+    } else fputs("# bbport settings (in-game menu: Insert / hold L3+R3)\n", out);
     if (!written) fprintf(out, "%s=%s\n", key, value);
     fclose(out);
     MoveFileExW(temp, path, MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH);
@@ -2632,7 +2632,7 @@ static int gui(HINSTANCE instance, const wchar_t *const *extra, int extra_count)
     column(1); section(L"Buttons");
     y = field(L"Keyboard and pad"); button(L"Change controls...", FIELD_X(), y, 150, 30, ID_CONTROLS);
     y = field(L"In-game menu");
-    menu_hint = make(L"STATIC", L"L3+R3 or Insert", SS_NOPREFIX | SS_CENTERIMAGE, FIELD_X(), y, FIELD_W, 30, 0);
+    menu_hint = make(L"STATIC", L"Hold L3+R3 or Insert", SS_NOPREFIX | SS_CENTERIMAGE, FIELD_X(), y, FIELD_W, 30, 0);
     /* ADVANCED */
     page_begin(TAB_ADVANCED);
     column(0); section(L"Updates");
