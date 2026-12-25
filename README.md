@@ -271,6 +271,12 @@ from the game and can't be shared. Saves are fine to share: they hold only your 
 
 ## Version history
 
+### v0.1.5 (2026-12-25)
+
+- Smoother in busy moments: the game's reads and writes next to the graphics card's data no longer
+  wait for the card (NHL 19's fixes)
+- The in-game menu opens by **holding** L3+R3 for a second, so not by accident during play
+
 ### v0.1.4 (2026-12-23)
 
 - **Native 1440p and 4K**: Game resolution is now 900p, 1080p, 1440p or 4K, and the game itself draws
