@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: Copyright 2024-2026 shadPS4 Emulator Project
 // SPDX-License-Identifier: GPL-2.0-or-later
 
+#include <atomic>
 #include <cstdio>
 #include <cstdlib>
 #include <string_view>
@@ -1364,14 +1365,81 @@ ImageId TextureCache::ExpandImage(const ImageInfo& info, ImageId image_id, std::
     return new_image_id;
 }
 
+// NHL 21 (issue 7, GTX 970): the game uses the same memory for its shadow map (2048x2048, one layer per
+// cascade, bound one after the other) and for the scene's picture, in some scenes every second frame.
+// Each time the map was made with one layer and then again with 2, 3 ... 6 (ResolveDepthOverlap):
+// 174 MiB of images and five copies a round, up to 2.5 GB/s. Here: how many layers were bound since the
+// map was last made, so that the next one has them from the start. BB_DEPTH_LAYERS_HINT=0: off.
+void TextureCache::NoteDepthLayers(const ImageInfo& info) {
+    if (info.props.has_stencil || info.num_samples != 1 || info.resources.levels != 1) {
+        return;
+    }
+    if (depth_layers.size() > 256) {
+        depth_layers.clear();
+    }
+    auto& seen = depth_layers[info.guest_address];
+    if (seen.size != info.size || seen.format != info.pixel_format) {
+        seen = {.size = info.size, .format = info.pixel_format, .layers = 0};
+    }
+    seen.layers = std::max(seen.layers, info.resources.layers);
+}
+
+bool TextureCache::GrowDepthTarget(const ImageInfo& asked, ImageInfo& grown) {
+    static const bool enabled = [] {
+        const char* env = std::getenv("BB_DEPTH_LAYERS_HINT");
+        return !env || env[0] != '0';
+    }();
+    if (!enabled || asked.props.has_stencil || asked.num_samples != 1 ||
+        asked.resources.levels != 1) {
+        return false;
+    }
+    const auto it = depth_layers.find(asked.guest_address);
+    if (it == depth_layers.end() || it->second.size != asked.size ||
+        it->second.format != asked.pixel_format || it->second.layers <= asked.resources.layers) {
+        return false;
+    }
+    // Only for a new map: one that is there keeps its layers. Other depth images at the address don't
+    // count (NHL 21: an 800x450 D32 one stays there beside the map).
+    bool present = false;
+    u32 others = 0;
+    ForEachImageInRegion(asked.guest_address, asked.guest_size, [&](ImageId, Image& image) {
+        if (image.info.guest_address != asked.guest_address) {
+            return;
+        }
+        const bool same = image.info.props.is_depth && image.info.size == asked.size &&
+                          image.info.pixel_format == asked.pixel_format;
+        present |= same;
+        others += !same;
+    });
+    if (present) {
+        return false;
+    }
+    static std::atomic<u32> made{0};
+    if (const u32 n = made.fetch_add(1) + 1; BbStats::enabled && (n <= 5 || n % 500 == 0)) {
+        std::printf("Shadow map %#llx %ux%u: made with %u layers at once instead of %u (%u times so far; "
+                    "%u other images at the address)\n",
+                    (unsigned long long)asked.guest_address, asked.size.width, asked.size.height,
+                    it->second.layers, asked.resources.layers, n, others);
+    }
+    grown = asked;
+    grown.resources.layers = it->second.layers;
+    grown.UpdateSize();
+    // Counted anew, so that a map with fewer layers is made smaller the time after.
+    it->second.layers = asked.resources.layers;
+    return true;
+}
+
 ImageId TextureCache::FindImage(ImageDesc& desc, bool exact_fmt) {
-    const auto& info = desc.info;
-    ASSERT(info.guest_address != 0);
+    const auto& asked = desc.info;
+    ASSERT(asked.guest_address != 0);
 
     std::scoped_lock lock{mutex};
+    if (desc.type == BindingType::DepthTarget && asked.resources.layers > 1) {
+        NoteDepthLayers(asked);
+    }
 
-    u64 key_hash = info.guest_address ^ info.guest_size << 17 ^ u64(info.pixel_format) << 40 ^
-                   u64(info.size.width) << 24 ^ info.size.height ^ u64(desc.type) << 58 ^
+    u64 key_hash = asked.guest_address ^ asked.guest_size << 17 ^ u64(asked.pixel_format) << 40 ^
+                   u64(asked.size.width) << 24 ^ asked.size.height ^ u64(desc.type) << 58 ^
                    u64(exact_fmt) << 63;
     key_hash = (key_hash ^ key_hash >> 33) * 0xFF51AFD7ED558CCDull;
     key_hash = (key_hash ^ key_hash >> 33) * 0xC4CEB9FE1A85EC53ull;
@@ -1382,21 +1450,21 @@ ImageId TextureCache::FindImage(ImageDesc& desc, bool exact_fmt) {
     // exact alias. Resolved overlaps likewise depend on the registry generation.
     const auto still_exact = [&] {
         if (cached.view_mip >= 0 || cached.view_slice >= 0 || !cached.image_id ||
-            (desc.type == BindingType::Texture && T4Portrait(info))) {
+            (desc.type == BindingType::Texture && T4Portrait(asked))) {
             return false;
         }
         const Image& image = slot_images[cached.image_id];
         return True(image.flags & ImageFlagBits::Registered) &&
-               image.info.guest_address == info.guest_address &&
-               image.info.guest_size == info.guest_size && image.info.size == info.size &&
-               image.info.pixel_format == info.pixel_format;
+               image.info.guest_address == asked.guest_address &&
+               image.info.guest_size == asked.guest_size && image.info.size == asked.size &&
+               image.info.pixel_format == asked.pixel_format;
     };
     if ((cached.generation == registry_generation.load(std::memory_order_relaxed) || still_exact()) &&
-        cached.address == info.guest_address &&
-        cached.size == info.guest_size && cached.extent == info.size &&
-        cached.format == info.pixel_format && cached.type == info.type &&
+        cached.address == asked.guest_address &&
+        cached.size == asked.guest_size && cached.extent == asked.size &&
+        cached.format == asked.pixel_format && cached.type == asked.type &&
         cached.exact_fmt == exact_fmt && cached.binding == desc.type &&
-        cached.levels == info.resources.levels && cached.layers == info.resources.layers &&
+        cached.levels == asked.resources.levels && cached.layers == asked.resources.layers &&
         !BbToggle::Disabled(BbToggle::FindImageCache)) {
         Image& image = slot_images[cached.image_id];
         image.tick_accessed_last = scheduler.CurrentTick();
@@ -1409,6 +1477,11 @@ ImageId TextureCache::FindImage(ImageDesc& desc, bool exact_fmt) {
         }
         return cached.image_id;
     }
+
+    // A shadow map that comes back is made with all its layers at once (GrowDepthTarget).
+    ImageInfo grown_info;
+    const bool grown = desc.type == BindingType::DepthTarget && GrowDepthTarget(asked, grown_info);
+    const auto& info = grown ? grown_info : asked;
 
     ImageIds image_ids;
     ForEachImageInRegion(info.guest_address, info.guest_size,
@@ -1585,6 +1658,10 @@ ImageId TextureCache::FindImage(ImageDesc& desc, bool exact_fmt) {
         }
         image_id = slot_images.insert(instance, runtime, slot_image_views, info);
         RegisterImage(image_id);
+        if (grown) {
+            // Guest memory holds what was there before the map, on the GPU at that: nothing to load.
+            slot_images[image_id].flags &= ~ImageFlagBits::Dirty;
+        }
     }
 
     Image& image = slot_images[image_id];
@@ -1611,15 +1688,15 @@ ImageId TextureCache::FindImage(ImageDesc& desc, bool exact_fmt) {
     }
 
     cached = FindImageCacheEntry{
-        .address = info.guest_address,
-        .size = info.guest_size,
-        .extent = info.size,
-        .format = info.pixel_format,
-        .type = info.type,
+        .address = asked.guest_address,
+        .size = asked.guest_size,
+        .extent = asked.size,
+        .format = asked.pixel_format,
+        .type = asked.type,
         .exact_fmt = exact_fmt,
         .binding = desc.type,
-        .levels = info.resources.levels,
-        .layers = info.resources.layers,
+        .levels = asked.resources.levels,
+        .layers = asked.resources.layers,
         .generation = registry_generation.load(std::memory_order_relaxed),
         .image_id = image_id,
         .view_mip = view_mip,

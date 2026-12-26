@@ -94,7 +94,7 @@ static vk::FormatFeatureFlags2 FormatFeatureFlags(const vk::ImageUsageFlags usag
 // frame in 3D scenes. Each time ResolveDepthOverlap makes a new image and frees the old one, at 60 FPS
 // ~840 MB/s of graphics memory allocated and freed. Images freed by the texture cache are kept here for
 // up to 2 s and taken again for the next of exactly the same kind. BB_IMAGE_POOL_MB: how much is kept
-// at most (64; 0 turns it off).
+// at most (96, which has room for the 48 MiB shadow map; 0 turns it off).
 namespace {
 struct ParkedImage {
     VmaAllocator allocator;
@@ -128,7 +128,7 @@ ImagePool& Pool() {
 vk::DeviceSize PoolLimit() {
     static const vk::DeviceSize limit = [] {
         const char* env = std::getenv("BB_IMAGE_POOL_MB");
-        return vk::DeviceSize(env ? std::strtoull(env, nullptr, 10) : 64) << 20;
+        return vk::DeviceSize(env ? std::strtoull(env, nullptr, 10) : 96) << 20;
     }();
     return limit;
 }
@@ -136,7 +136,7 @@ constexpr vk::DeviceSize SmallestParked = 1 << 20;
 
 bool Park(const UniqueImage& image) {
     if (!image.reusable || image.image_ci.pNext || image.size_bytes < SmallestParked ||
-        image.size_bytes > PoolLimit() / 2) {
+        image.size_bytes > PoolLimit() / 3 * 2) {
         return false;
     }
     auto& pool = Pool();

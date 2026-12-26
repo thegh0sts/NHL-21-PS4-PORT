@@ -4,6 +4,7 @@
 #pragma once
 
 #include <source_location>
+#include <unordered_map>
 #include <string>
 #include <atomic>
 #include <chrono>
@@ -506,6 +507,16 @@ private:
         int view_slice = -1;
     };
     std::array<FindImageCacheEntry, 1024> find_image_cache{};
+    /// NHL 21: the layers of a depth target bound since it was last made, by address.
+    struct DepthLayers {
+        Extent3D size{};
+        vk::Format format{};
+        u32 layers{};
+    };
+    std::unordered_map<VAddr, DepthLayers> depth_layers;
+    void NoteDepthLayers(const ImageInfo& info);
+    /// True if a new depth target should be made with more layers than asked for: `grown`.
+    bool GrowDepthTarget(const ImageInfo& asked, ImageInfo& grown);
     std::atomic<u64> registry_generation{0};
     std::mutex samplers_mutex;
     std::mutex download_images_mutex;
