@@ -43,7 +43,7 @@ bash scripts/package-msys2.sh                       # dist/NHL21Native-windows-x
 | v0.1.2 | 2026-11-18 | SimThread crash at guest offset 0x885d71 (improved red-zone fix) |
 | v0.1.3 | 2026-12-06 | Ice reflections (as NHL 19 v0.3.2), a texture-cache crash fix |
 | v0.1.4 | 2026-12-23 | Native 1440p/4K (`patches/NHL21-Resolution.xml`, `BB_RENDER`), the new launcher (`launcher/imgui`), the FPS overlay (`gpu/shim/bbport_counter.h`, `fps_box` in bbport.ini) |
-| v0.1.5 | 2026-12-25 | NHL 19's readback fixes (`BB_WRITE_STEP=1`, `BB_READ_STEP=1`, `BB_HONEST_LABELS=1`, `BB_READBACK_PREWAIT`, `BB_RING_REUSE`), menu on held L3+R3. Linux (`run.sh`) keeps the old defaults |
+| v0.1.5 | 2026-12-26 | Issue 7 (GTX 970): pixel shader loops stop after 1,024 rounds, mip 0 copy takes depth images, freed images reused (`BB_IMAGE_POOL_MB`), unused guest blocks leave VRAM (`BB_VRAM_RELEASE=1`); NHL 19's readback fixes (`BB_WRITE_STEP=1`, `BB_READ_STEP=1`, `BB_HONEST_LABELS=1`, `BB_READBACK_PREWAIT`, `BB_RING_REUSE`), menu on held L3+R3. Linux (`run.sh`) keeps the old defaults |
 
 Release notes: `docs/release-notes/`. `linux-test.md` covers the Linux test builds.
 

@@ -43,7 +43,7 @@ warning. Everything else is still to be checked.
 | Local multiplayer (several controllers) | Not yet |
 | Online play | Not available (see [Online](#online)) |
 | Native 1440p and 4K | Working; only tested briefly, on one PC (RTX 4080 SUPER) |
-| Graphics cards with 4 GB | Playable at 900p (GTX 970), but long sessions can end in "Device lost" |
+| Graphics cards with 4 GB | Playable at 900p: over two hours without a crash on a GTX 970 (v0.1.5). The frame rate still drops in some scenes |
 | Launcher (`NHL21.exe`) | Working |
 | Intel CPUs | Working: the game's AMD-only SSE4a instructions are emulated |
 | Linux | Test builds only, not tested by the developer (see [Linux](#linux-test-builds)) |
@@ -271,8 +271,11 @@ from the game and can't be shared. Saves are fine to share: they hold only your 
 
 ## Version history
 
-### v0.1.5 (2026-12-25)
+### v0.1.5 (2026-12-26)
 
+- Fixed two crashes: "Device lost" from lighting effects that ran too long, and one when opening a menu
+  after a long session. A GTX 970 (4 GB) ran for over two hours without a crash
+- Less graphics memory traffic: images made again and again are reused, unused game data leaves the card
 - Smoother in busy moments: the game's reads and writes next to the graphics card's data no longer
   wait for the card (NHL 19's fixes)
 - The in-game menu opens by **holding** L3+R3 for a second, so not by accident during play
