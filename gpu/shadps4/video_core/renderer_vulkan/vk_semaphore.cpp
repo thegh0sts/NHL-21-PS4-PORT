@@ -42,6 +42,15 @@ void Semaphore::Refresh() {
         ASSERT_MSG(counter_result == vk::Result::eSuccess,
                    "Failed to get master semaphore value: {}", vk::to_string(counter_result));
         counter = cntr;
+        // NHL 21 (issue 7, GTX 970): a GPU that is gone can count as having finished everything, also
+        // what was never submitted (the game then runs on, without waits, until a call fails). A tick
+        // is signalled only once handed out, so a counter at or past the next one says the same.
+        if (counter >= CurrentTick()) {
+            std::printf("GPU progress %llu is past the last submission (next %llu): the device is lost\n",
+                        (unsigned long long)counter, (unsigned long long)CurrentTick());
+            Breadcrumbs::ReportDeviceLost("reading the GPU progress");
+            ASSERT_MSG(false, "Device lost: the GPU reports work that was never submitted");
+        }
         if (counter < this_tick) {
             return;
         }

@@ -11,6 +11,7 @@
 #include <cstdlib>
 #include <magic_enum/magic_enum.hpp>
 #include "bbport_copy.h"
+#include "bbport_loop_report.h"
 #include "bbport_toggles.h"
 #include "bbport_sections.h"
 #include "bbport_free_check.h"
@@ -682,6 +683,15 @@ BufferCache::BufferCache(const Vulkan::Instance& instance_, Vulkan::Scheduler& s
     null_index_buffer = std::make_unique<Buffer>(instance, 0, 16, MemoryType::DeviceLocal,
                                                  "Null Index Buffer");
     runtime.FillBuffer(null_index_buffer.get(), 0u, 16, 0u);
+    if (BbLoopReport::Enabled()) {
+        loop_report_buffer = std::make_unique<Buffer>(instance, 0, BbLoopReport::BufferBytes,
+                                                      MemoryType::HostCached, "Loop Report Buffer");
+        std::memset(loop_report_buffer->mapped_data.data(), 0, BbLoopReport::BufferBytes);
+        loop_report_buffer->Flush(0, BbLoopReport::BufferBytes);
+        BbLoopReport::data.store(
+            reinterpret_cast<const volatile u32*>(loop_report_buffer->mapped_data.data()),
+            std::memory_order_release);
+    }
 }
 
 BufferCache::~BufferCache() = default;
@@ -1731,6 +1741,24 @@ const Buffer* BufferCache::GetArena(u64 first_block, u64 last_block) {
     return new_arena;
 }
 
+// NHL 21 (issue 7, GTX 970): a block that gets VRAM holds whatever was there before, until something
+// is uploaded into it. On a full card that is old data, and a light count read from it keeps a pixel
+// shader looping for seconds. BB_CLEAR_NEW_BLOCKS: 0 (default) leaves them, 1 clears them, 2 fills
+// them with a huge number: a test that shows whether anything reads them too early. Tested with 2 on
+// 2026-12-28 (RTX 4080 Super): nothing did, so clearing stays off.
+static int ClearNewBlocks() {
+    static const int mode = [] {
+        const char* e = std::getenv("BB_CLEAR_NEW_BLOCKS");
+        const int value = e && e[0] >= '0' && e[0] <= '2' ? e[0] - '0' : 0;
+        std::printf("Guest blocks: new ones in VRAM are %s (BB_CLEAR_NEW_BLOCKS=%d)\n",
+                    value == 0 ? "left as they are" : value == 1 ? "cleared" : "filled with 0x7fffffff (test)",
+                    value);
+        std::fflush(stdout);
+        return value;
+    }();
+    return mode;
+}
+
 void BufferCache::EnsureResident(const Buffer* arena, u64 first_block, u64 last_block,
                                  bool in_place) {
     BB_SECTION(EnsureResident);
@@ -1765,6 +1793,8 @@ void BufferCache::EnsureResident(const Buffer* arena, u64 first_block, u64 last_
         }
         bind_ranges = std::move(rest);
     }
+    // Those bound in place are the game's own memory: never cleared.
+    const size_t in_place_binds = binds.size();
     u64 vram_blocks = 0;
     for (const auto& range : bind_ranges) {
         vram_blocks += range.end - range.start;
@@ -1779,7 +1809,7 @@ void BufferCache::EnsureResident(const Buffer* arena, u64 first_block, u64 last_
             u64 block = range.start;
             for (; block < range.end && free_slot_count != 0; ++block) {
                 const auto [memory, memory_offset] = AllocateResidency(block_size);
-                auto* last = binds.empty() ? nullptr : &binds.back();
+                auto* last = binds.size() == in_place_binds ? nullptr : &binds.back();
                 if (last && last->end == block && last->memory == memory &&
                     last->offset + ((block - last->start) << block_shift) == memory_offset) {
                     last->end = block + 1;
@@ -1835,6 +1865,15 @@ void BufferCache::EnsureResident(const Buffer* arena, u64 first_block, u64 last_
 
     staging.Flush();
     runtime.CopyBuffer(staging.buffer, bda_pagetable_buffer.get(), copies);
+
+    if (const int mode = ClearNewBlocks(); mode != 0) {
+        // Recorded before any upload into them; the submission waits for the binds.
+        for (size_t i = in_place_binds; i < binds.size(); ++i) {
+            runtime.FillBuffer(arena, (binds[i].start << block_shift) - arena->cpu_addr,
+                               (binds[i].end - binds[i].start) << block_shift,
+                               mode == 2 ? 0x7fffffffu : 0u);
+        }
+    }
 }
 
 std::pair<vk::DeviceMemory, u64> BufferCache::AllocateResidency(u64 bytes) {

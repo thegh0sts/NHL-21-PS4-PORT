@@ -15,6 +15,7 @@
 #include <xxhash.h>
 #include "video_core/renderer_vulkan/ui_composition.h"
 #include "bbport_timeline.h"
+#include "bbport_loop_report.h"
 #include "bbport_sections.h"
 #include "bbport_ce_stats.h"
 #include "bbport_toggles.h"
@@ -2191,6 +2192,7 @@ void Rasterizer::OnSubmit() {
     texture_cache.RunGarbageCollector();
     runtime.TickFrame();
     ReportGrowth();
+    BbLoopReport::Tick();
 }
 
 const PreparedStage* Rasterizer::FindPreparedStage(const Shader::Info& stage) const {
@@ -2991,6 +2993,9 @@ void Rasterizer::BindBuffers(const Shader::Info& stage, const PreparedStage* pre
             } else if (desc.buffer_type == Shader::BufferType::FaultBuffer) {
                 const auto* fault_buffer = buffer_cache.GetFaultBuffer();
                 buffer_infos.emplace_back(fault_buffer->Handle(), 0, fault_buffer->SizeBytes());
+            } else if (desc.buffer_type == Shader::BufferType::LoopReport) {
+                const auto* report_buffer = buffer_cache.GetLoopReportBuffer();
+                buffer_infos.emplace_back(report_buffer->Handle(), 0, report_buffer->SizeBytes());
             } else if (desc.buffer_type == Shader::BufferType::SharedMemory) {
                 auto& lds_buffer = buffer_cache.GetStreamBuffer();
                 const auto& cs_program = CsRegs();

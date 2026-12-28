@@ -88,7 +88,7 @@ typedef struct {
     wchar_t log_dir[PATHW];
     int update_never; /* Advanced > Updates: Never (no check at start) */
 } Settings;
-static Settings settings = {.resolution = 0, .fps_mode = 5, .present_mode = 2, .upscaler = 0, .sharpness = 2, .skip_movies = 0};
+static Settings settings = {.resolution = 0, .fps_mode = 0, .present_mode = 2, .upscaler = 0, .sharpness = 2, .skip_movies = 0};
 /* Choices of the Video panel (index = the saved value). */
 /* The size the game draws at, saved as its height (render=): 900p is the PS4's (its menus and output are
  * 1080p); 1080p the PS4 Pro's (BB_NEO=1); 1440p and 4K, menus and output too, patches\NHL21-Resolution.xml
@@ -102,14 +102,15 @@ static int resolution_index_of(const wchar_t *id) {
 }
 static const wchar_t *const display_names[] = {L"Same as the game", L"1920x1080 (Full HD)", L"2560x1440 (2K)", L"3840x2160 (4K)"};
 static const wchar_t *const display_sizes[] = {NULL, L"1920x1080", L"2560x1440", L"3840x2160"};
-static const wchar_t *const fps_names[] = {L"60 FPS", L"90 FPS", L"120 FPS", L"144 FPS", L"240 FPS", L"Unlimited"};
-static const wchar_t *const fps_limits[] = {L"60", L"90", L"120", L"144", L"240", L"0"};
+/* 60 is saved as 0, no limit of ours: the game then runs at its own 60. The same list as the new launcher's. */
+static const wchar_t *const fps_names[] = {L"60 FPS (recommended)", L"90 FPS", L"120 FPS"};
+static const wchar_t *const fps_limits[] = {L"0", L"90", L"120"};
 /* sacredfire.ini before 90 FPS stored the index into {60, 120, 144, 240, unlimited}; the limit
  * itself is saved now (fps_limit=), and an old fps_mode index is mapped onto the new list. */
-static const int legacy_fps_index[] = {0, 2, 3, 4, 5};
+static const int legacy_fps_index[] = {0, 2, 2, 2, 0};
 static int fps_index_of(const wchar_t *limit) {
-    for (int i = 0; i < (int)(sizeof(fps_limits) / sizeof(fps_limits[0])); ++i) if (!wcscmp(fps_limits[i], limit)) return i;
-    return -1;
+    const int value = _wtoi(limit); /* 60 up to v0.1.5; 144 and 240 are gone */
+    return value >= 120 ? 2 : value == 90 ? 1 : 0;
 }
 /* Immediate is the default on Windows: NVIDIA's Mailbox there paced the menu at twice the
  * display refresh (120 on a 60 Hz laptop panel, Omen 16 in discrete mode; Immediate 240). */
@@ -247,7 +248,7 @@ static void settings_load(void) {
         else if (!wcscmp(line, L"frame_stats")) settings.frame_stats = _wtoi(value);
         else if (!wcscmp(line, L"menu_trace")) settings.menu_trace = _wtoi(value);
         else if (!wcscmp(line, L"fps_mode")) settings.fps_mode = legacy_fps_index[clampi(_wtoi(value), 5)];
-        else if (!wcscmp(line, L"fps_limit")) { const int i = fps_index_of(value); if (i >= 0) settings.fps_mode = i; }
+        else if (!wcscmp(line, L"fps_limit")) settings.fps_mode = fps_index_of(value);
         else if (!wcscmp(line, L"present_mode")) settings.present_mode = clampi(_wtoi(value), COUNT(present_names));
         else if (!wcscmp(line, L"upscaler")) settings.upscaler = _wtoi(value) == 2 ? 1 : clampi(_wtoi(value), COUNT(upscaler_names));
         else if (!wcscmp(line, L"sharpness")) settings.sharpness = clampi(_wtoi(value), COUNT(sharpness_names));
@@ -2593,7 +2594,7 @@ static int gui(HINSTANCE instance, const wchar_t *const *extra, int extra_count)
     static const wchar_t *const upscaler_labels[] = {L"Bilinear", L"FSR 1.0"};
     static const wchar_t *const sharpness_labels[] = {L"Off", L"Low", L"Medium", L"High"};
     static const wchar_t *const present_labels[] = {L"Mailbox", L"V-sync", L"Immediate"};
-    static const wchar_t *const fps_labels[] = {L"60 FPS", L"90 FPS", L"120 FPS", L"144 FPS", L"240 FPS", L"Unlimited"};
+    static const wchar_t *const fps_labels[] = {L"60 FPS (recommended)", L"90 FPS", L"120 FPS"};
     static const wchar_t *const auto_labels[] = {L"At start", L"Never"};
     static const wchar_t *const cache_labels[] = {L"Keep", L"Clear at start"};
     /* GAME */
@@ -2617,7 +2618,7 @@ static int gui(HINSTANCE instance, const wchar_t *const *extra, int extra_count)
     y = field(L"Sharpening"); hos_at(ID_SHARPNESS, 0, FIELD_X(), y, FIELD_W, 4, sharpness_labels);
     column(1); section(L"Frame rate");
     y = field(L"Present mode"); hos_at(ID_PRESENT, 0, FIELD_X(), y, FIELD_W, 3, present_labels);
-    y = field(L"FPS limit"); hos_at(ID_FPS, 0, FIELD_X(), y, FIELD_W, 6, fps_labels);
+    y = field(L"FPS limit"); hos_at(ID_FPS, 0, FIELD_X(), y, FIELD_W, 3, fps_labels);
     section(L"Options");
     y = field(L"Fullscreen"); switch_at(y, ID_FULLSCREEN);
     y = field(L"FPS counter"); switch_at(y, ID_SHOWFPS);

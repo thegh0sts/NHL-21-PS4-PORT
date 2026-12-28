@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: Copyright 2024 shadPS4 Emulator Project
 // SPDX-License-Identifier: GPL-2.0-or-later
 
+#include <cstdio>
 #include <cstdlib>
 #include <span>
 #include <type_traits>
@@ -9,6 +10,7 @@
 #include <vector>
 #include <magic_enum/magic_enum.hpp>
 
+#include "bbport_loop_report.h"
 #include "common/assert.h"
 #include "common/func_traits.h"
 #include "shader_recompiler/backend/spirv/emit_spirv.h"
@@ -167,15 +169,50 @@ constexpr u32 kLoopGuardLimit = 65536;
 // did not prevent the device loss: twice a draw got stuck whose pixel shader loops over a light
 // count read from a buffer (ps e21cc90c, f3fd2c1b).
 constexpr u32 kPixelLoopGuardLimit = 1024;
+/// bbport: the limit in use unless BB_PIXEL_LOOP_LIMIT says otherwise. Measured with BB_LOOP_REPORT=1
+/// (2026-12-29, about 10 minutes with a match): 25 rounds at most in 273 loops, so 128 leaves room.
+constexpr int kPixelLoopDefaultLimit = 128;
+
+/// bbport (BB_LOOP_REPORT=1): at the end of a loop, the rounds it took go into the report when they
+/// are the most so far, or when the limit ended it.
+void EmitLoopReport(EmitContext& ctx, Id counter, u64 hash, u32 loop, u32 loop_limit) {
+    const auto [buffer, pointer_type] =
+        ctx.buffers[*ctx.loop_report_index].Alias(EmitContext::PointerType::U32);
+    const u32 slot = BbLoopReport::Slot(hash, loop);
+    const Id rounds_ptr{
+        ctx.OpAccessChain(pointer_type, buffer, ctx.u32_zero_value, ctx.ConstU32(slot * 2))};
+    const Id trips_ptr{
+        ctx.OpAccessChain(pointer_type, buffer, ctx.u32_zero_value, ctx.ConstU32(slot * 2 + 1))};
+    const Id count{ctx.OpLoad(ctx.U32[1], counter)};
+    const Id tripped{ctx.OpLogicalAnd(
+        ctx.U1[1], ctx.OpUGreaterThanEqual(ctx.U1[1], count, ctx.ConstU32(loop_limit)),
+        ctx.OpULessThan(ctx.U1[1], ctx.OpLoad(ctx.U32[1], trips_ptr),
+                        ctx.ConstU32(BbLoopReport::MaxTrips)))};
+    const Id note{ctx.OpLogicalOr(
+        ctx.U1[1], tripped,
+        ctx.OpUGreaterThan(ctx.U1[1], count, ctx.OpLoad(ctx.U32[1], rounds_ptr)))};
+    const Id note_label{ctx.OpLabel()};
+    const Id merge_label{ctx.OpLabel()};
+    ctx.OpSelectionMerge(merge_label, spv::SelectionControlMask::MaskNone);
+    ctx.OpBranchConditional(note, note_label, merge_label);
+    ctx.AddLabel(note_label);
+    const Id scope{ctx.ConstU32(static_cast<u32>(spv::Scope::Device))};
+    ctx.OpAtomicUMax(ctx.U32[1], rounds_ptr, scope, ctx.u32_zero_value, count);
+    ctx.OpAtomicIAdd(ctx.U32[1], trips_ptr, scope, ctx.u32_zero_value,
+                     ctx.OpSelect(ctx.U32[1], tripped, ctx.u32_one_value, ctx.u32_zero_value));
+    ctx.OpBranch(merge_label);
+    ctx.AddLabel(merge_label);
+}
 
 void Traverse(EmitContext& ctx, const IR::Program& program) {
     const u32 loop_limit =
-        program.info.hw_stage == HwStage::Fragment ? kPixelLoopGuardLimit : kLoopGuardLimit;
+        program.info.hw_stage == HwStage::Fragment ? PixelLoopLimit() : kLoopGuardLimit;
     IR::Block* current_block{};
     // One counter per loop: declared in the first block (SPIR-V wants Function variables there),
     // found by the loop's merge block.
     std::unordered_map<const IR::Block*, Id> loop_counters;
     std::unordered_map<const IR::Block*, Id> resets; // merge block -> its loop's counter
+    std::unordered_map<const IR::Block*, u32> loop_numbers; // merge block -> for the loop report
     bool declared = !LoopGuardEnabled();
     for (const IR::AbstractSyntaxNode& node : program.syntax_list) {
         switch (node.type) {
@@ -191,6 +228,8 @@ void Traverse(EmitContext& ctx, const IR::Program& program) {
                 const Id counter_ptr{ctx.TypePointer(spv::StorageClass::Function, ctx.U32[1])};
                 for (const IR::AbstractSyntaxNode& loop : program.syntax_list) {
                     if (loop.type == IR::AbstractSyntaxNode::Type::Loop) {
+                        const u32 number = static_cast<u32>(loop_numbers.size());
+                        loop_numbers.try_emplace(loop.data.loop.merge, number);
                         loop_counters[loop.data.loop.merge] = ctx.AddLocalVariable(
                             counter_ptr, spv::StorageClass::Function, ctx.u32_zero_value);
                     }
@@ -198,16 +237,23 @@ void Traverse(EmitContext& ctx, const IR::Program& program) {
             }
             const auto reset = resets.find(node.data.block);
             bool reset_done = reset == resets.end();
+            const auto end_loop = [&] {
+                if (ctx.loop_report_index) {
+                    EmitLoopReport(ctx, reset->second, program.info.pgm_hash,
+                                   loop_numbers.at(node.data.block), loop_limit);
+                }
+                ctx.OpStore(reset->second, ctx.u32_zero_value);
+            };
             for (IR::Inst& inst : node.data.block->Instructions()) {
                 // Phis must stay first in the block: the reset goes after them.
                 if (!reset_done && inst.GetOpcode() != IR::Opcode::Phi) {
-                    ctx.OpStore(reset->second, ctx.u32_zero_value);
+                    end_loop();
                     reset_done = true;
                 }
                 EmitInst(ctx, &inst);
             }
             if (!reset_done) {
-                ctx.OpStore(reset->second, ctx.u32_zero_value);
+                end_loop();
             }
             ctx.first_to_last_label_map[label.value] = ctx.last_label;
             break;
@@ -506,6 +552,12 @@ void DefineEntryPoint(const Info& info, EmitContext& ctx, Id main) {
         if (ctx.runtime_info.hw.fs.depth_before_shader &&
             !info.stores.GetAny(IR::Attribute::Depth)) {
             ctx.AddExecutionMode(main, spv::ExecutionMode::EarlyFragmentTests);
+        } else if (ctx.loop_report_index && !info.has_discard &&
+                   !info.stores.GetAny(IR::Attribute::Depth) &&
+                   !info.stores.GetAny(IR::Attribute::SampleMask)) {
+            // bbport: writing the loop report would move the depth test behind the shader; where
+            // nothing else needs that, it stays before it, as without the report.
+            ctx.AddExecutionMode(main, spv::ExecutionMode::EarlyFragmentTests);
         }
         break;
     case SwStage::Geometry:
@@ -737,6 +789,26 @@ bool LoopGuardEnabled() {
         return !(e && e[0] == '0');
     }();
     return on;
+}
+
+u32 PixelLoopLimit(u32* variant) {
+    static const u32 chosen = [] {
+        const char* e = std::getenv("BB_PIXEL_LOOP_LIMIT");
+        const int wanted = e && std::atoi(e) > 0 ? std::atoi(e) : kPixelLoopDefaultLimit;
+        u32 v = 0;
+        while (v < 4 && (kPixelLoopGuardLimit >> v) > static_cast<u32>(wanted)) {
+            ++v;
+        }
+        std::printf("GPU: pixel shader loops end after %u rounds (BB_PIXEL_LOOP_LIMIT)%s\n",
+                    kPixelLoopGuardLimit >> v,
+                    BbLoopReport::Enabled() ? "; loop report on, saved shaders not used (BB_LOOP_REPORT=1)" : "");
+        std::fflush(stdout);
+        return v;
+    }();
+    if (variant) {
+        *variant = chosen;
+    }
+    return kPixelLoopGuardLimit >> chosen;
 }
 
 std::vector<u32> EmitSPIRV(const Profile& profile, const RuntimeInfo& runtime_info,

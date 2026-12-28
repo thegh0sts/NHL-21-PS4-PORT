@@ -4,6 +4,7 @@
 #pragma once
 
 #include <array>
+#include <optional>
 #include <unordered_map>
 #include <sirit/sirit.h>
 
@@ -373,6 +374,7 @@ public:
     size_t flatbuf_index{};
     size_t bda_pagetable_index{};
     size_t fault_buffer_index{};
+    std::optional<size_t> loop_report_index{}; ///< bbport: BB_LOOP_REPORT=1
     Id physical_pointer_type_u32;
 
     Id sampler_type{};

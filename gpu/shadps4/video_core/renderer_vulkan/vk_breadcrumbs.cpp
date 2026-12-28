@@ -11,6 +11,7 @@
 #include <sys/stat.h>
 #include <unistd.h>
 #include <vector>
+#include "bbport_loop_report.h"
 #include "video_core/renderer_vulkan/vk_breadcrumbs.h"
 #include "video_core/page_manager.h"
 #include "video_core/renderer_vulkan/vk_instance.h"
@@ -25,7 +26,9 @@ namespace {
 
 constexpr u32 MaxStreams = 16;
 constexpr u32 StreamStride = 64; // bytes of the marker buffer per stream (a cache line)
-constexpr u64 RingSize = 1u << 15;
+// NHL 21 (issue 7, GTX 970): the driver went on for half a second after the GPU had stopped, 113,000
+// commands; with 32,768 kept, the report no longer knew the stuck one.
+constexpr u64 RingSize = 1u << 18;
 constexpr u32 ArgSlots = 4096;                     // indirect dispatch arguments, 16 bytes each
 constexpr u64 ArgsOffset = MaxStreams * StreamStride; // where they start in the buffer
 
@@ -321,6 +324,7 @@ void ReportStuck(const char* where) {
 
 namespace {
 void Report(const char* title, const char* where) {
+    BbLoopReport::Report(title);
     std::printf("GPU breadcrumbs %s (%s): what each command stream finished\n", title, where);
     const u32 count = std::min(num_streams.load(), MaxStreams);
     for (u32 s = 0; s < count; ++s) {

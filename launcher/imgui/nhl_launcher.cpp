@@ -330,8 +330,14 @@ constexpr bool kOnline = GAME_HAS_ONLINE;
 const char* const kDisplayNames[] = {"Same as the game", "1080p", "1440p", "4K"};
 const char* const kFpsBoxNames[] = {"0%", "20%", "40%", "60%", "80%", "100%"};  // bbport.ini fps_box, in percent
 constexpr int kFpsBoxNormal = 4;
-const char* const kFpsNames[] = {"60", "90", "120", "144", "240", "No limit"};
-const char* const kFpsLimits[] = {"60", "90", "120", "144", "240", "0"};
+// 60 is saved as 0, no limit of ours: the game then runs at its own 60, the way that is tested. (Up to
+// v0.1.5 the list had "60", a limit on top of that, 144 and 240, and called this one "No limit".)
+const char* const kFpsNames[] = {"60", "90", "120"};
+const char* const kFpsLimits[] = {"0", "90", "120"};
+int FpsOf(const std::string& saved) {
+    const int limit = std::atoi(saved.c_str());
+    return limit >= 120 ? 2 : limit == 90 ? 1 : 0;
+}
 const char* const kPresentNames[] = {"Mailbox", "VSync", "Immediate"};
 const char* const kUpscalerNames[] = {"Bilinear", "FSR 1.0"};
 // v0.4.3 also offered "FSR 3.1" (2), which never started in this game: a saved 2 is FSR 1.0.
@@ -400,7 +406,7 @@ struct Settings {
     char player[17] = "";
     char shadnet_id[17] = "", shadnet_password[128] = "";  // Overtime online: the player's ShadNet account
     char join_address[256] = "", host_address[64] = "";    // Join / Host server (Windows)
-    int language = 0, render = 0, display = 0, fps = 5, upscaler = 0, sharpness = 2;
+    int language = 0, render = 0, display = 0, fps = 0, upscaler = 0, sharpness = 2;
 #ifdef _WIN32
     int present = 2;  // Immediate: the Windows launcher's default
 #else
@@ -431,7 +437,7 @@ struct Settings {
         language = IndexOf(kLanguageIds, Count(kLanguageIds), ini.Get("language"), 0);
         render = RenderOf(ini);
         display = ini.GetInt("display", 0, Count(kDisplayNames));
-        fps = IndexOf(kFpsLimits, Count(kFpsLimits), ini.Get("fps_limit"), 5);
+        fps = FpsOf(ini.Get("fps_limit"));
         present = ini.GetInt("present_mode", present, Count(kPresentNames));
         upscaler = UpscalerOf(ini.GetInt("upscaler", 0, 3));
         sharpness = ini.GetInt("sharpness", 2, Count(kSharpnessNames));
@@ -2183,7 +2189,7 @@ private:
             Head("Window and frame rate");
             MonitorRow(normal);
             SwitchRow("Fullscreen", "Off: a window of the display size.", &settings_.fullscreen);
-            SliderRow("FPS limit", "Above 60 is untested in matches.", &settings_.fps, kFpsNames, Count(kFpsNames), normal.fps);
+            SliderRow("FPS limit", "60 is recommended. 90 and 120 need a fast PC.", &settings_.fps, kFpsNames, Count(kFpsNames), normal.fps);
             SliderRow("Present mode", "VSync never tears; Immediate has the least delay.", &settings_.present, kPresentNames, Count(kPresentNames), normal.present);
         } else if (tab == 1) {
             OnlineRows();
@@ -2373,7 +2379,7 @@ private:
             {"Sharpening", "Makes edges stand out after upscaling. High can look harsh, mostly around text. Off leaves the picture as it is."},
             {"Monitor", "The screen the game opens on. Primary follows your main display. A numbered choice stays with that monitor."},
             {"Fullscreen", "On fills the whole monitor. Off plays in a window of the display size."},
-            {"FPS limit", GAME_NAME " itself runs at 60 FPS, so a higher limit doesn't make matches smoother."},
+            {"FPS limit", GAME_NAME " is made for 60 FPS. 90 and 120 work your graphics card and processor much harder. If the game crashes or stutters, use 60."},
             {"Present mode", "VSync never tears but adds a little delay. Mailbox doesn't tear either, with less delay. Immediate has the least delay and may tear."},
             {"Player name", kOnline ? "Up to 16 letters or numbers, without accents. Other players see it in the game." : "Up to 16 letters or numbers, without accents. The game shows it as your name."},
             {"ShadNet ID", "ShadNet is shadPS4's online account service. Overtime signs you in with it, so use the same ID as in shadPS4."},

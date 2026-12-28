@@ -61,7 +61,7 @@ public:
     bool IsNullGPU() { static const auto value = Flag("BB_NULL_GPU", false); return value; }
     bool IsPatchShaders() { static const auto value = Flag("BB_PATCH_SHADERS", true); return value; } // ufc3: patches/shaders
     bool IsPipelineCacheArchived() { return false; }
-    bool IsPipelineCacheEnabled() { static const auto value = Flag("BB_PIPELINE_CACHE", true); return value; }
+    bool IsPipelineCacheEnabled() { static const auto value = Flag("BB_PIPELINE_CACHE", true) && !Flag("BB_LOOP_REPORT", false); return value; } // the loop report's shaders are never saved
     bool IsDriverPipelineCacheEnabled() { static const auto value = Flag("BB_DRIVER_PIPELINE_CACHE", false); return value; }
     bool IsBackgroundWarmupEnabled() { static const auto value = Flag("BB_BACKGROUND_WARMUP", false); return value; }
     bool IsParallelWarmupEnabled() { static const auto value = Flag("BB_PARALLEL_WARMUP", false); return value; }

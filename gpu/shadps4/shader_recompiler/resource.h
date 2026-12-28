@@ -73,6 +73,7 @@ enum class BufferType : u8 {
     GdsBuffer,
     SharedMemory,
     ClipPlanes,
+    LoopReport, ///< bbport: bbport_loop_report.h (BB_LOOP_REPORT=1)
 };
 
 struct BufferResource {

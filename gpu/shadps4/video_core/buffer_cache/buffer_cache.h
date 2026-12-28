@@ -98,6 +98,11 @@ public:
     }
 
     /// Retrieves the fault buffer.
+    /// bbport: what the pixel shaders' loops ran (bbport_loop_report.h); only with BB_LOOP_REPORT=1.
+    [[nodiscard]] const Buffer* GetLoopReportBuffer() const noexcept {
+        return loop_report_buffer.get();
+    }
+
     [[nodiscard]] Buffer* GetFaultBuffer() noexcept {
         return fault_manager->GetFaultBuffer();
     }
@@ -383,6 +388,7 @@ private:
     std::unique_ptr<FaultManager> fault_manager;
     std::unique_ptr<Buffer> bda_pagetable_buffer;
     std::unique_ptr<Buffer> null_index_buffer;
+    std::unique_ptr<Buffer> loop_report_buffer; ///< bbport: BB_LOOP_REPORT=1 (host memory)
 
     std::array<const Buffer*, NUM_ARENA_PAGES> address_space{};
     std::deque<Buffer> arenas;

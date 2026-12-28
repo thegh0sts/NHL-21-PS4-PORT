@@ -22,8 +22,15 @@ static constexpr u32 PipelineKeyVersion = 7u; // ufc3: alpha_to_coverage bit (6:
 // Variant zero keeps NVIDIA/AMD's existing version and cached binaries unchanged.
 static u32 shader_binary_variant = 0;
 static u32 shader_backport_bits = 0;
+// bbport: bits 24..26, the pixel shaders' loop limit (BB_PIXEL_LOOP_LIMIT); zero for the usual one.
+static u32 PixelLoopVariant() {
+    u32 variant = 0;
+    (void)Shader::Backend::SPIRV::PixelLoopLimit(&variant);
+    return variant & 0x7u;
+}
 static u32 ShaderBinaryVersionInUse() {
     return ShaderBinaryVersion | (shader_binary_variant << 16) | (shader_backport_bits << 21) |
+           (PixelLoopVariant() << 24) |
            (Shader::Backend::SPIRV::LoopGuardEnabled() ? 0u : 0x80000000u);
 }
 } // namespace Serialization

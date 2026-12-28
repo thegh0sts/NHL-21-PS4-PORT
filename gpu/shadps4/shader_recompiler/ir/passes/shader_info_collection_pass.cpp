@@ -1,6 +1,8 @@
 // SPDX-FileCopyrightText: Copyright 2024-2026 shadPS4 Emulator Project
 // SPDX-License-Identifier: GPL-2.0-or-later
 
+#include <algorithm>
+#include "bbport_loop_report.h"
 #include "core/emulator_settings.h"
 #include "shader_recompiler/ir/program.h"
 #include "shader_recompiler/profile.h"
@@ -192,6 +194,19 @@ void CollectShaderInfoPass(IR::Program& program, const Profile& profile) {
             .is_written = true,
         });
         LOG_ERROR(Render, "Enabling DMA for shader {:#x}", info.pgm_hash);
+    }
+
+    // bbport (BB_LOOP_REPORT=1): pixel shaders with loops note how many rounds they ran.
+    if (BbLoopReport::Enabled() && info.hw_stage == HwStage::Fragment &&
+        info.buffers.size() < info.buffers.capacity() &&
+        std::ranges::any_of(program.syntax_list, [](const IR::AbstractSyntaxNode& node) {
+            return node.type == IR::AbstractSyntaxNode::Type::Loop;
+        })) {
+        info.buffers.push_back({
+            .used_types = IR::Type::U32,
+            .buffer_type = BufferType::LoopReport,
+            .is_written = true,
+        });
     }
 }
 

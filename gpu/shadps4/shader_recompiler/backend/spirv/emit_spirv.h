@@ -17,4 +17,8 @@ namespace Shader::Backend::SPIRV {
 // pipeline cache keys its SPIR-V on this, so switching it retranslates the cached shaders.
 [[nodiscard]] bool LoopGuardEnabled();
 
+/// bbport: the pixel shaders' limit: 128, or BB_PIXEL_LOOP_LIMIT (1024, 512, 256, 128 or 64). `variant`: 0 for
+/// 1024, else its place in that list; part of the shader cache's version, so a change rebuilds them.
+[[nodiscard]] u32 PixelLoopLimit(u32* variant = nullptr);
+
 } // namespace Shader::Backend::SPIRV
