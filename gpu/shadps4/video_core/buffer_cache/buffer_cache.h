@@ -393,6 +393,11 @@ private:
     std::array<const Buffer*, NUM_ARENA_PAGES> address_space{};
     std::deque<Buffer> arenas;
     std::vector<ArenaBinds> pending_binds;
+    /// BB_FRAME_STATS: blocks that left VRAM, with the bind batch (memory_semaphore) that takes them out,
+    /// and how many were wanted again before that was done: these need the binds in order.
+    std::unordered_map<u64, u64> leaving_blocks;
+    u64 returned_blocks = 0, returned_early = 0, returned_same_batch = 0;
+    void NoteBlocksReturn(u64 first, u64 end);
     std::mutex preupload_mutex;               ///< the map hooks come from guest threads
     std::map<VAddr, VAddr> preupload_ranges; ///< start -> end of pre-uploaded guest memory
     VAddr preupload_cursor = 0;

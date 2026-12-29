@@ -1848,6 +1848,7 @@ void BufferCache::EnsureResident(const Buffer* arena, u64 first_block, u64 last_
         backing.memory = bind.memory;
         backing.offset = bind.offset >> block_shift;
         resident_ranges.Add(backing);
+        NoteBlocksReturn(bind.start, bind.end);
 
         const auto& sparse = arena_binds->binds.emplace_back(vk::SparseMemoryBind{
             .resourceOffset = (bind.start << block_shift) - arena->cpu_addr,
@@ -1873,6 +1874,27 @@ void BufferCache::EnsureResident(const Buffer* arena, u64 first_block, u64 last_
                                (binds[i].end - binds[i].start) << block_shift,
                                mode == 2 ? 0x7fffffffu : 0u);
         }
+    }
+}
+
+// BB_FRAME_STATS: blocks that get VRAM again before the bind that took them out is done.
+void BufferCache::NoteBlocksReturn(u64 first, u64 end) {
+    if (leaving_blocks.empty()) {
+        return;
+    }
+    for (u64 block = first; block < end; ++block) {
+        const auto left = leaving_blocks.find(block);
+        if (left == leaving_blocks.end()) {
+            continue;
+        }
+        ++returned_blocks;
+        if (left->second >= memory_semaphore.CurrentTick()) {
+            ++returned_same_batch;
+        } else {
+            memory_semaphore.Refresh();
+            returned_early += !memory_semaphore.IsFree(left->second);
+        }
+        leaving_blocks.erase(left);
     }
 }
 
@@ -2018,6 +2040,9 @@ void BufferCache::EvictVramBlock(u64 block) {
     { std::unique_lock rl{gpu_ranges_mutex}; gpu_modified_ranges.Subtract(address, block_size); }
     memory_tracker->MarkRegionAsCpuModified(address, block_size);
     ReleaseResidencySlot(memory, offset);
+    if (BbStats::enabled) {
+        leaving_blocks[block] = memory_semaphore.CurrentTick();
+    }
     // After the work submitted so far: it may still read the block.
     bind_wait_tick = std::max(bind_wait_tick, scheduler.CurrentTick() - 1);
     BbStats::vram_unmapped_bytes.fetch_add(block_size, std::memory_order_relaxed);
@@ -2167,6 +2192,10 @@ void BufferCache::ReleaseIdleBlocks(u32 now) {
                     (unsigned long long)(total * block_size >> 20), (unsigned long long)(idle * block_size >> 20),
                     VramIdleSeconds(), (unsigned long long)(idle_written * block_size >> 20),
                     (unsigned long long)(released_bytes >> 20), (unsigned long long)dma_draws.load(std::memory_order_relaxed));
+        std::printf("Guest blocks that came back: %llu, of them %llu in the same bind batch as they left and %llu "
+                    "before the batch that took them out was done\n",
+                    (unsigned long long)returned_blocks, (unsigned long long)returned_same_batch,
+                    (unsigned long long)returned_early);
     }
     if (mode != 0) {
         FreeEmptyChunks(now);
@@ -3666,6 +3695,64 @@ void BufferCache::Preupload(u64 budget) {
         std::memory_order_relaxed);
 }
 
+// NHL 21 (issue 7: players with spikes across the ice): the binds of a range must take effect in the
+// order they were asked for. Vulkan leaves the order open both for two binds of one range in a batch
+// and for two batches without a semaphore between them. A block that left VRAM (its unbind waits for
+// the GPU's work) and was wanted again at once could so end up unbound while resident_ranges had it
+// bound: its uploads were lost, and a player's vertices read as zero until the block left again.
+// BB_BIND_ORDER=0: as before, for comparing.
+static bool KeepBindOrder() {
+    static const bool keep = [] {
+        const char* e = std::getenv("BB_BIND_ORDER");
+        const bool value = !(e && e[0] == '0');
+        std::printf("Arena binds: %s (BB_BIND_ORDER=%d)\n",
+                    value ? "in the order they were asked for" : "in any order", int(value));
+        std::fflush(stdout);
+        return value;
+    }();
+    return keep;
+}
+
+// One bind per range, the last one asked for.
+template <typename Binds>
+static void KeepLastBinds(Binds& binds) {
+    std::map<vk::DeviceSize, vk::SparseMemoryBind> last;
+    for (const vk::SparseMemoryBind& bind : binds) {
+        const vk::DeviceSize begin = bind.resourceOffset, end = begin + bind.size;
+        auto it = last.lower_bound(begin);
+        if (it != last.begin()) {
+            const auto before = std::prev(it);
+            if (before->first + before->second.size > begin) {
+                it = before;
+            }
+        }
+        while (it != last.end() && it->first < end) {
+            const vk::SparseMemoryBind old = it->second;
+            const vk::DeviceSize old_end = old.resourceOffset + old.size;
+            it = last.erase(it);
+            if (old.resourceOffset < begin) {
+                vk::SparseMemoryBind left = old;
+                left.size = begin - old.resourceOffset;
+                last.emplace(left.resourceOffset, left);
+            }
+            if (old_end > end) {
+                vk::SparseMemoryBind right = old;
+                right.resourceOffset = end;
+                right.size = old_end - end;
+                if (old.memory) {
+                    right.memoryOffset += end - old.resourceOffset;
+                }
+                it = last.emplace(right.resourceOffset, right).first;
+            }
+        }
+        last.emplace(begin, bind);
+    }
+    binds.clear();
+    for (const auto& [offset, bind] : last) {
+        binds.push_back(bind);
+    }
+}
+
 void BufferCache::SubmitPendingArenaBinds(Vulkan::SubmitInfo& info) {
     // The submission going out has the tick before the current one.
     const u64 submitted = scheduler.CurrentTick() - 1;
@@ -3700,7 +3787,13 @@ void BufferCache::SubmitPendingArenaBinds(Vulkan::SubmitInfo& info) {
     // recording thread), after the submissions still on their way there.
     auto binds = std::make_shared<std::vector<ArenaBinds>>(std::move(pending_binds));
     pending_binds.clear();
-    info.before_submit.push_back([this, binds, wait_tick, wait_sema, signal_tick, signal_sema] {
+    const bool keep_order = KeepBindOrder();
+    if (keep_order) {
+        for (auto& arena_binds : *binds) {
+            KeepLastBinds(arena_binds.binds);
+        }
+    }
+    info.before_submit.push_back([this, binds, wait_tick, wait_sema, signal_tick, signal_sema, keep_order] {
         std::vector<vk::SparseBufferMemoryBindInfo> buffer_binds;
         buffer_binds.reserve(binds->size());
         for (const auto& arena_binds : *binds) {
@@ -3710,16 +3803,28 @@ void BufferCache::SubmitPendingArenaBinds(Vulkan::SubmitInfo& info) {
                 .pBinds = arena_binds.binds.data(),
             });
         }
+        // The GPU's work that may still read what is unbound, and the batch of binds before this one.
+        std::array<vk::Semaphore, 2> wait_semas{};
+        std::array<u64, 2> wait_ticks{};
+        u32 waits = 0;
+        if (wait_tick) {
+            wait_semas[waits] = wait_sema;
+            wait_ticks[waits++] = wait_tick;
+        }
+        if (keep_order && signal_tick > 1) {
+            wait_semas[waits] = signal_sema;
+            wait_ticks[waits++] = signal_tick - 1;
+        }
         const vk::TimelineSemaphoreSubmitInfo timeline_si = {
-            .waitSemaphoreValueCount = wait_tick ? 1u : 0u,
-            .pWaitSemaphoreValues = wait_tick ? &wait_tick : nullptr,
+            .waitSemaphoreValueCount = waits,
+            .pWaitSemaphoreValues = wait_ticks.data(),
             .signalSemaphoreValueCount = 1u,
             .pSignalSemaphoreValues = &signal_tick,
         };
         const vk::BindSparseInfo sparse_info = {
             .pNext = &timeline_si,
-            .waitSemaphoreCount = wait_tick ? 1u : 0u,
-            .pWaitSemaphores = wait_tick ? &wait_sema : nullptr,
+            .waitSemaphoreCount = waits,
+            .pWaitSemaphores = wait_semas.data(),
             .bufferBindCount = static_cast<u32>(buffer_binds.size()),
             .pBufferBinds = buffer_binds.data(),
             .signalSemaphoreCount = 1u,
