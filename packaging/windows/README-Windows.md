@@ -40,7 +40,14 @@ menu beside Play.
 
 ## Online
 
-The port doesn't connect to EA's servers; the game plays offline.
+The port doesn't connect to EA's servers. For a **private 1v1** with a friend (in testing), both on the
+same home network or a VPN such as Tailscale:
+
+1. **Host:** Settings > Online > **Host server**, pick your address, send it to your friend, press **Play**.
+2. **Friend:** Settings > Online > **Join server**, type in that address, press **Play** after the host has.
+3. **Both:** open Online Versus, pick a team and press Ready, the second player within 60 seconds of the first.
+
+Use different player names. If Windows Firewall asks about Python or the game, allow both, on both PCs.
 
 ## Problems
 

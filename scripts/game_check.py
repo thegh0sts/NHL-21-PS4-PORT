@@ -32,7 +32,9 @@ SUPPORTED = {
     # Frostbite); set up like NHL 19.
     '034dcb0272413fe0f90ed5547fb954e49895c8df65196f2e5743419bef105741': dict(
         name='nhl21', title='CUSA18182', version='01.10', game='NHL 21', update='CUSA18182-patch',
-        modules=('libc.prx', 'libSceFios2.prx'), patches=False),
+        # EAWebKit (the embedded browser) is loaded by the online login with sceKernelLoadStartModule:
+        # linked here, the runtime answers that load with it (as in NHL 19).
+        modules=('libc.prx', 'libSceFios2.prx', 'nhl/data/kettle/eawebkit.prx'), patches=False),
 }
 BY_TITLE = {p['title']: p for p in SUPPORTED.values()}
 # Images that are known NOT to be 1.14: the base game's executable (1.00). With a 1.14 param.sfo
