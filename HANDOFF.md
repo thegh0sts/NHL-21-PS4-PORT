@@ -10,6 +10,7 @@ State on 2026-12-08. The next thing to do is at the end, under **Next steps**.
   - graphics through a shadPS4-based Vulkan backend (`gpu/shadps4/video_core`).
 - Started from the NHL 19 port (v0.2.1), itself a fork of GNSB's UFC 3 port, so most fixes are shared (see **Shared code**). NHL 20 was started from this port.
 - Game: **CUSA18182** (Europe) with update **1.10**, recognised by a fingerprint of its executable (`scripts/game_check.py`, profile `nhl21`). Only that version is recognised.
+- Online: private 1v1 on our own server (`tools/nhl21_server.py`, launcher Host / Join server), in testing since 2026-12-30.
 - Repo: `I:\PS4-ports\NHL-21-PS4-PORT` (moved on 2026-12-22), GitHub `thegh0sts/NHL-21-PS4-PORT`. Commits use `17183580+thegh0sts@users.noreply.github.com`.
 - **Never commit or publish game files or files made from them:** `nhl21\` (the dump), `out\` (`boot*.bin`, `eboot.elf`, ...), `user\`. Only `out\run.txt` and launcher logs can be shared.
 - **No EA art in the repo or in anything we make.** The README banner image is hosted on GitHub as an attachment.
@@ -57,12 +58,12 @@ The colours come from the Claude design canvas "NHL 21 Recomp launcher" (id `c04
 
 ## Online and local multiplayer
 
-- **Online:** not available; the port only runs the network mode without a server (`BB_ONLINE_SERVER=127.0.0.1`).
+- **Online:** private 1v1 through `tools/nhl21_server.py` (Host / Join server in the launcher; two copies on one PC: `scripts/run-private.sh`). Otherwise the network mode without a server (`BB_ONLINE_SERVER=127.0.0.1`).
 - **Local multiplayer:** the runtime supports up to four controllers, one player each (ports 2-4):
   - the in-game menu toggle;
   - `local_multiplayer` in `bbport.ini` / `BB_LOCAL_MULTIPLAYER`;
   - `port.N=` bindings;
-  - offline only; players 2-4 are named "Player N".
+  - offline (private 1v1 online: see above); players 2-4 are named "Player N".
 
   It is untested on NHL's controller-select screen. The README still says "Not yet".
 

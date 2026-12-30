@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  NHL 21 (CUSA18182 v1.10) patches for private sessions on tools/nhl21_server.py (our own). As
+  NHL 19's NHL19-Private.xml, at NHL 21's places. Addresses are eboot vaddr + 0x400000 (shadPS4
+  format). Off by default: on with BB_PRIVATE_SESSION=1. Every player of a session needs the same ones.
+-->
+<Patch>
+  <TitleID>
+    <ID>CUSA18182</ID>
+  </TitleID>
+  <!-- PLAY in Online Versus asks whether the online roster is the server's newest and otherwise
+       downloads it (roster_h2h). The game has a setting for that (object at [0x65ea510], value at
+       +0x29, off): with it on, the answer is "current". The jump that skips this when the setting is
+       off (0x17b5100: je 0x17b51bb) becomes a nop: both players use the roster their game has. -->
+  <Metadata Name="Online roster: the game's own" AppVer="01.10" AppElf="eboot.bin" isEnabled="false">
+    <PatchList>
+      <Line Type="bytes" Address="0x1BB5100" Relocate="false" Signature="0F 84 B5 00 00 00" Value="660F1F440000"/>
+    </PatchList>
+  </Metadata>
+  <!-- A match search is only sent once the first ping measurement (QoS) has succeeded,
+       asked at 0x37b49d6. The measurement needs EA's QoS coordinator: the jump to the error
+       (0x37b49de) becomes a nop. -->
+  <Metadata Name="Online search: without EA's ping measurement" AppVer="01.10" AppElf="eboot.bin" isEnabled="false">
+    <PatchList>
+      <Line Type="bytes" Address="0x3BB49DC" Relocate="false" Signature="84 C0 0F 84 57 04 00 00" Value="84C0660F1F440000"/>
+    </PatchList>
+  </Metadata>
+</Patch>

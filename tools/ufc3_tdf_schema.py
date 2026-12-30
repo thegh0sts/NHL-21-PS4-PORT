@@ -61,6 +61,8 @@ def main(path):
             out[full] = rows
             if kind == 0xA:
                 unions.add(full)
+    if not out:
+        sys.exit('no message layouts in this dump: too short? (BB_NET_TRAP_DUMP_SIZE)')
     for full in sorted(out):
         print(full + ('  (union)' if full in unions else ''))
         for t, name, ty in out[full]:
