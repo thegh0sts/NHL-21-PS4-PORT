@@ -42,7 +42,8 @@ GAME_PATCH_KEYS={'patch_60fps':'CrashTeamRacing.xml/60 FPS Unlock',
 RENDER_PATCHES={'1440':'NHL21-Resolution.xml/Resolution 2560x1440','2160':'NHL21-Resolution.xml/Resolution 3840x2160'}
 # A private session on our own server (tools/nhl21_server.py, BB_PRIVATE_SESSION=1): every player needs the same ones.
 PRIVATE_PATCHES=("NHL21-Private.xml/Online roster: the game's own",
-                 "NHL21-Private.xml/Online search: without EA's ping measurement")
+                 "NHL21-Private.xml/Online search: without EA's ping measurement",
+                 "NHL21-Private.xml/Online match: set up without PSN profiles")
 
 
 def read_settings(path):

@@ -2388,7 +2388,7 @@ private:
         if (title == "Game resolution") return sizes[settings_.render];
 #ifdef _WIN32
         if (title == "Online play") return kOvertime ? "Overtime online plays the community on Puck Peak's servers. Host server and Join server are for a private game between two PCs."
-                                                      : "Host server and Join server are for a private game between two PCs: one of you hosts, the other joins.";
+                                                      : "Host server and Join server are for a private game between two PCs: Online Versus, Online Shootout or NHL Threes.";
 #else
         if (title == "Online play") return "Overtime online plays the community on Puck Peak's servers.";
 #endif
@@ -2398,7 +2398,7 @@ private:
             {"Sharpening", "Makes edges stand out after upscaling. High can look harsh, mostly around text. Off leaves the picture as it is."},
             {"Monitor", "The screen the game opens on. Primary follows your main display. A numbered choice stays with that monitor."},
             {"Fullscreen", "On fills the whole monitor. Off plays in a window of the display size."},
-            {"FPS limit", GAME_NAME " is made for 60 FPS. 90 and 120 work your graphics card and processor much harder. If the game crashes or stutters, use 60."},
+            {"FPS limit", GAME_NAME " is made for 60 FPS. 90 and 120 work your graphics card and processor much harder. If the game crashes, stutters or plays too fast, use 60."},
             {"Present mode", "VSync never tears but adds a little delay. Mailbox doesn't tear either, with less delay. Immediate has the least delay and may tear."},
             {"Player name", kOnline ? "Up to 16 letters or numbers, without accents. Other players see it in the game." : "Up to 16 letters or numbers, without accents. The game shows it as your name."},
             {"ShadNet ID", "ShadNet is shadPS4's online account service. Overtime signs you in with it, so use the same ID as in shadPS4."},

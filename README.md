@@ -41,7 +41,7 @@ warning. Everything else is still to be checked.
 | Frame rate | About 58-60 FPS in menus, team select and the match (the port keeps 60) |
 | Controller | Detected (Xbox controller tested) |
 | Local multiplayer (several controllers) | Not yet |
-| Online play | Private 1v1 between two PCs, in testing (see [Online](#online)) |
+| Online play | Private 1v1 against a friend in Online Versus, Online Shootout and NHL Threes (beta) (see [Online](#online)) |
 | Native 1440p and 4K | Working; only tested briefly, on one PC (RTX 4080 SUPER) |
 | Graphics cards with 4 GB | Playable at 900p: over two hours without a crash on a GTX 970 (v0.1.5). The frame rate still drops in some scenes |
 | Launcher (`NHL21.exe`) | Working |
@@ -163,14 +163,17 @@ published as pre-releases, and reports from anyone who tries them are very welco
 The port doesn't connect to EA's servers. By default the game starts in a network mode with no server
 behind it (`BB_ONLINE_SERVER=127.0.0.1`), so it behaves like a PS4 that can't reach EA, and plays offline.
 
-**Private 1v1 (in testing):** one player hosts a small server from the Windows launcher, a friend joins,
-and the match runs directly between the two PCs. So far it has only been played between two copies on
-one PC; two real PCs and a full game to the end are untested.
+**Private 1v1 (beta):** one player hosts a small server from the Windows launcher, a friend joins, and the
+match runs directly between the two PCs. You can play **Online Versus**, **Online Shootout** and **NHL
+Threes** (timed periods). So far that has only been tried between two copies on one PC; two real PCs and
+an online match to its end are untested. Recent Games and Stats Central show an error there, as no records
+are kept.
 
 1. **Host:** Settings > Online > **Host server**, pick your address, send it to your friend, press Play.
 2. **Friend:** Settings > Online > **Join server**, type in that address, press Play after the host has.
-3. **Both:** open Online Versus, pick a team and press Ready, the second player within 60 seconds of
-   the first.
+3. **Both:** open the same mode, pick a team and press Ready, the second player within 60 seconds of
+   the first. In NHL Threes, both then pick players and press ready, one picks the arena, and both press
+   ready again.
 
 Both need this version, their own game with update 1.10 and different player names, and the same home
 network or a VPN such as Tailscale. The host's firewall must allow TCP 42230, 40443, 40080, 10041, 10744,
@@ -286,6 +289,15 @@ from the game and can't be shared. Saves are fine to share: they hold only your 
 
 ## Version history
 
+### v0.1.6 (2027-01-01)
+
+- **Private 1v1 against a friend (beta)**: Online Versus, Online Shootout and NHL Threes, without EA's
+  servers or an account. One player hosts, the other joins (Settings > Online > Host server / Join server)
+- Players with long spikes across the ice: very likely fixed
+- For older graphics cards: a wrong light count can no longer keep the card busy for seconds, and the
+  shadow map needs less graphics memory traffic
+- FPS limit is now 60, 90 or 120. A better crash report
+
 ### v0.1.5 (2026-12-26)
 
 - Fixed two crashes: "Device lost" from lighting effects that ran too long, and one when opening a menu
@@ -346,7 +358,7 @@ First test release of the NHL 21 port.
 **Known issues**
 - Most modes, and matches played to the end, are untested
 - Graphics details (jerseys, beards, hub tiles) not checked yet
-- One local player only; online play is private 1v1 only, in testing; only the European 1.10 version is recognised
+- One local player only; online play is private 1v1 only (beta); only the European 1.10 version is recognised
 
 ## Credits
 
